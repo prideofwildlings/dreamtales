@@ -248,27 +248,44 @@
     un.append("feDropShadow").attr("dx", 9).attr("dy", 13).attr("stdDeviation", 6)
       .attr("flood-color", "#000").attr("flood-opacity", 0.55);
 
-    // ---------- 3. THE TITLE: ransom-note letters cut from the first collage ----------
-    // They start in their original row, wiggle like stop motion, then break apart
-    // and float off across the sky. This layer sits UNDER the collage pieces,
-    // so some letters drift partly beneath the moon, the eye, the planets...
-    // rowX/rowY = where the letter was in the first collage; toX/toY/toR = where it floats to.
+    // ---------- 3. THE TITLE + THE ROCKET ----------
+    // The ransom-note letters (title2-0..9.png) wiggle in a row like stop motion. Then the little
+    // rocket parked on the green planet lights its engine, takes off and flies straight through the
+    // middle of the row, BEHIND the letters. The moment its nose reaches a letter, that letter bursts
+    // away in its own direction and glides off the edge of the page. The rocket leaves the screen.
+    // rowX/rowY = where each letter sits in the row (its middle).
     const letters = [
-      { src: "title-0.png", rowX: 467.5, rowY: 411.0, w: 67, h: 66, toX: 512, toY: 236, toR: -16 },
-      { src: "title-1.png", rowX: 530.5, rowY: 411.5, w: 55, h: 61, toX: 462, toY: 566, toR: 14 },
-      { src: "title-2.png", rowX: 586.5, rowY: 410.5, w: 57, h: 61, toX: 560, toY: 640, toR: -9 },
-      { src: "title-3.png", rowX: 642.5, rowY: 411.0, w: 65, h: 64, toX: 694, toY: 246, toR: 20 },
-      { src: "title-4.png", rowX: 712.5, rowY: 412.0, w: 73, h: 58, toX: 640, toY: 470, toR: -12 },
-      { src: "title-5.png", rowX: 771.5, rowY: 414.5, w: 41, h: 73, toX: 884, toY: 360, toR: 18 },
-      { src: "title-6.png", rowX: 824.0, rowY: 412.0, w: 58, h: 54, toX: 1004, toY: 238, toR: -22 },
-      { src: "title-7.png", rowX: 883.0, rowY: 410.0, w: 46, h: 62, toX: 1046, toY: 318, toR: 12 },
-      { src: "title-8.png", rowX: 944.0, rowY: 411.5, w: 52, h: 67, toX: 1160, toY: 694, toR: -18 },
-      { src: "title-9.png", rowX: 1006.0, rowY: 411.5, w: 52, h: 59, toX: 1346, toY: 812, toR: 16 }
+      { src: "title2-0.png", rowX: 467.5, rowY: 411.0, w: 69.7, h: 66 },
+      { src: "title2-1.png", rowX: 530.5, rowY: 411.5, w: 56.5, h: 61 },
+      { src: "title2-2.png", rowX: 586.5, rowY: 410.5, w: 48.5, h: 61 },
+      { src: "title2-3.png", rowX: 642.5, rowY: 411.0, w: 64.5, h: 64 },
+      { src: "title2-4.png", rowX: 712.5, rowY: 412.0, w: 71.3, h: 58 },
+      { src: "title2-5.png", rowX: 771.5, rowY: 414.5, w: 46.3, h: 73 },
+      { src: "title2-6.png", rowX: 824.0, rowY: 412.0, w: 48.6, h: 54 },
+      { src: "title2-7.png", rowX: 883.0, rowY: 410.0, w: 48.0, h: 62 },
+      { src: "title2-8.png", rowX: 944.0, rowY: 411.5, w: 57.7, h: 67 },
+      { src: "title2-9.png", rowX: 1006.0, rowY: 411.5, w: 58.3, h: 59 }
     ];
-    letters.forEach(d => { d.phase = Math.random() * Math.PI * 2; d.rowR = (Math.random() - 0.5) * 6; });
+    letters.forEach(d => { d.rowR = (Math.random() - 0.5) * 6; d.hit = null; });
 
-    const GROW = 1.35;                  // letters grow to this size as they float off
     const titleLayer = svg.append("g").style("pointer-events", "none");
+
+    // THE ROCKET (rocket.png). The drawing points 40.5 degrees to the right of straight up.
+    const ROCKET = { w: 60, h: 70, nose: 40.5 };            // its size on the collage
+    const ROCKET_START = [323, 542];                         // parked on top of the green planet
+    const ROCKET_TILT = 10;                                  // while parked: almost straight up
+    // the flying rocket goes first in this layer, so the letters are drawn on top of it
+    const flyer = titleLayer.append("g")
+      .attr("transform", `translate(${ROCKET_START}) rotate(${ROCKET_TILT - ROCKET.nose})`);
+    const flyerImg = flyer.append("image").attr("href", "rocket-off.png")
+      .attr("x", -ROCKET.w / 2).attr("y", -ROCKET.h / 2).attr("width", ROCKET.w).attr("height", ROCKET.h);
+    // its flight: up from the planet, along the row behind the letters, and off the right edge
+    // its flight: up from the planet, then straight through the middle of the row, and out the right edge
+    const flightPath = titleLayer.append("path").attr("fill", "none")
+      .attr("d", d3.line().curve(d3.curveCatmullRom)([ROCKET_START, [338, 480], [380, 425], [440, 412],
+        [700, 411], [1000, 410], [1300, 405], [1600, 400]]));
+    const pathLen = flightPath.node().getTotalLength();
+
     const tiles = titleLayer.selectAll(".tile")
       .data(letters)
       .enter()
@@ -281,51 +298,128 @@
       .attr("width", d => d.w).attr("height", d => d.h)
       .attr("filter", "url(#lift)");
 
-    const WIGGLE_FOR = 1.6;     // seconds of wiggling in the row
-    const SCATTER_FOR = 3.2;    // seconds each letter takes to float to its spot
-    const STAGGER = 0.15;       // each letter leaves a little after the one before
+    // once the whole collage is built, lift the title (and the rocket) above the collage pieces,
+    // so the rocket is always in front: parked on the planet and while it flies
+    setTimeout(() => titleLayer.raise(), 0);
+
+    const WIGGLE_FOR = 2.5;     // seconds the letters wiggle in the row before the rocket takes off
+    const LIFTOFF = 1.6;        // seconds the rocket takes to speed up after take-off
+    const SPEED = 480;          // then it flies at this steady speed (collage pixels per second)
+    const BLOWN = 4;          // seconds a letter takes to fly off the page
+    const NOSE = ROCKET.h * 0.42;   // from the middle of the rocket to the tip of its nose
+
+    // how far along its path the rocket is, t seconds after take-off:
+    // it speeds up smoothly during LIFTOFF, then keeps a steady speed (so the letters burst in rhythm)
+    function flown(t) {
+      if (t <= LIFTOFF) return 0.5 * SPEED * t * t / LIFTOFF;
+      return 0.5 * SPEED * LIFTOFF + SPEED * (t - LIFTOFF);
+    }
+
+    // the letters wiggle in stop motion (8 times a second), even though the rocket moves smoothly
+    let wiggleTick = -1;
     const titleStart = performance.now();
+    function titleFrame(now) {
+      const t = (now - titleStart) / 1000;
 
-    const DISSOLVE_AT = 8;      // seconds after the page opens when the first letter starts to dissolve
-    const DISSOLVE_FOR = 4;     // seconds each letter takes to fade away
-    const titleTimer = setInterval(() => {
-      const t = (performance.now() - titleStart) / 1000;
-      tiles.attr("transform", (d, i) => {
-        let x, y, r, s = 1;
-        if (t < WIGGLE_FOR) {                                   // 1. wiggle in the row
-          x = d.rowX + (Math.random() - 0.5) * 4;
-          y = d.rowY + (Math.random() - 0.5) * 4;
-          r = d.rowR + (Math.random() - 0.5) * 12;
-        } else {
-          let p = (t - WIGGLE_FOR - i * STAGGER) / SCATTER_FOR;   // 2. break apart and float off
-          p = Math.max(0, Math.min(1, p));
-          p = d3.easeCubicInOut(p);
-          x = d.rowX + (d.toX - d.rowX) * p;
-          y = d.rowY + (d.toY - d.rowY) * p;
-          r = d.rowR + (d.toR - d.rowR) * p;
-          s = 1 + (GROW - 1) * p;
-          const drift = Math.min(1, Math.max(0, (t - WIGGLE_FOR) / 2));   // 3. keep floating in space
-          x += Math.sin(t * 0.35 + d.phase) * 14 * drift;
-          y += Math.cos(t * 0.3 + d.phase) * 12 * drift;
-          r += Math.sin(t * 0.25 + d.phase) * 8 * drift;
-        }
-        return `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${r.toFixed(1)}) scale(${s.toFixed(3)})`;
-      });
-
-      // 4. dissolve: after floating a while, each letter slowly blurs, drifts and fades away
-      tiles.each(function (d, i) {
-        const start = DISSOLVE_AT + i * 0.45;               // letters leave one by one
-        const f = Math.max(0, Math.min(1, (t - start) / DISSOLVE_FOR));
-        if (f <= 0) return;
-        d3.select(this)
-          .style("opacity", (1 - f).toFixed(3))
-          .style("filter", `blur(${(f * 4).toFixed(2)}px)`);
-      });
-      if (t > DISSOLVE_AT + 10 * 0.45 + DISSOLVE_FOR) {     // all gone: stop and clean up
-        clearInterval(titleTimer);
-        titleLayer.remove();
+      // THE ROCKET
+      let nose = null;                                       // where the tip of the rocket is
+      if (t >= WIGGLE_FOR) {
+        flyerImg.attr("href", "rocket.png");                 // engine on
+        const L = Math.min(pathLen, flown(t - WIGGLE_FOR));
+        const pt = flightPath.node().getPointAtLength(L);
+        const ahead = flightPath.node().getPointAtLength(Math.min(pathLen, L + 3));
+        const ang = Math.atan2(ahead.y - pt.y, ahead.x - pt.x);
+        const heading = Math.atan2(ahead.x - pt.x, pt.y - ahead.y) * 180 / Math.PI;   // 0 = up
+        flyer.style("display", L < pathLen ? null : "none")
+          .attr("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${(heading - ROCKET.nose).toFixed(1)})`);
+        nose = [pt.x + Math.cos(ang) * NOSE, pt.y + Math.sin(ang) * NOSE];
       }
-    }, 1000 / 8);
+
+      // THE LETTERS
+      const tick = Math.floor(t * 8), newTick = tick !== wiggleTick;
+      wiggleTick = tick;
+      tiles.attr("transform", (d, i) => {
+        // the moment the tip of the rocket reaches the middle of a letter, it bursts away,
+        // each one in its own direction (up or down, a little forward), off the edge of the page
+        if (d.hit === null && nose && nose[0] >= d.rowX) {
+          d.hit = t;
+          const up = (i % 2 === 0) !== (Math.random() < 0.25);              // mostly alternating up / down
+          const a = (up ? -1 : 1) * (35 + Math.random() * 60) * Math.PI / 180;   // angle from straight ahead
+          d.vx = Math.cos(a); d.vy = Math.sin(a);
+          d.dist = 750 + Math.random() * 250;                                // far enough to leave the page
+          d.turn = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 80);
+        }
+        if (d.hit === null) {                                   // wiggle in the row (stop motion)
+          if (newTick || d.wx === undefined) {
+            d.wx = (Math.random() - 0.5) * 4; d.wy = (Math.random() - 0.5) * 4; d.wr = (Math.random() - 0.5) * 12;
+          }
+          return `translate(${(d.rowX + d.wx).toFixed(1)}, ${(d.rowY + d.wy).toFixed(1)}) rotate(${(d.rowR + d.wr).toFixed(1)})`;
+        }
+        // bursting away: it starts fast (pushed by the rocket) and glides smoothly off the page
+        const p = Math.min(1, (t - d.hit) / BLOWN);
+        const e = 1 - Math.pow(1 - p, 2.2);
+        const x = d.rowX + d.vx * d.dist * e, y = d.rowY + d.vy * d.dist * e;
+        const r = d.rowR + d.turn * e, sc = 1 + 0.2 * e;
+        return `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${r.toFixed(1)}) scale(${sc.toFixed(3)})`;
+      });
+
+      const flightTime = (pathLen - 0.5 * SPEED * LIFTOFF) / SPEED + LIFTOFF;
+      if (t > WIGGLE_FOR + flightTime + BLOWN + 0.3) {          // all gone: clean up,
+        titleLayer.remove();
+        scheduleRocketPass();                                  // and from now on the rocket comes back now and then
+        return;
+      }
+      requestAnimationFrame(titleFrame);
+    }
+    requestAnimationFrame(titleFrame);
+
+    // ---------- 3b. THE ROCKET COMES BACK ----------
+    // After the title is gone, about every 15 seconds the rocket crosses the sky again:
+    // each time from a different side, in a different direction, along a gentle curve.
+    const PASS_EVERY = [12, 18];        // seconds between two passes (a random time in this range)
+    const PASS_SPEED = 380;             // collage pixels per second (a bit calmer than the take-off)
+    const rocketLayer = svg.append("g").style("pointer-events", "none");
+    const passPath = rocketLayer.append("path").attr("fill", "none");
+    const passer = rocketLayer.append("g").style("display", "none");
+    passer.append("image").attr("href", "rocket.png")
+      .attr("x", -ROCKET.w / 2).attr("y", -ROCKET.h / 2).attr("width", ROCKET.w).attr("height", ROCKET.h);
+
+    function scheduleRocketPass() {
+      const wait = PASS_EVERY[0] + Math.random() * (PASS_EVERY[1] - PASS_EVERY[0]);
+      setTimeout(rocketPass, wait * 1000);
+    }
+
+    function rocketPass() {
+      if (svg.classed("zoomed")) { scheduleRocketPass(); return; }   // not while a world is open
+      // a random direction, through a random spot in the middle of the page...
+      const ang = Math.random() * 2 * Math.PI;
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const mid = [W * (0.2 + Math.random() * 0.6), H * (0.2 + Math.random() * 0.6)];
+      // ...starting and ending just outside the edges of the page
+      const M = 80;
+      const reach = sign => Math.min(
+        dx * sign > 0 ? (W + M - mid[0]) / (dx * sign) : dx * sign < 0 ? (-M - mid[0]) / (dx * sign) : Infinity,
+        dy * sign > 0 ? (H + M - mid[1]) / (dy * sign) : dy * sign < 0 ? (-M - mid[1]) / (dy * sign) : Infinity);
+      const a = [mid[0] - dx * reach(-1), mid[1] - dy * reach(-1)];
+      const b = [mid[0] + dx * reach(1), mid[1] + dy * reach(1)];
+      const bend = (Math.random() - 0.5) * 360;             // how much the path curves, and to which side
+      const c = [mid[0] - dy * bend, mid[1] + dx * bend];
+      passPath.attr("d", `M${a[0]},${a[1]} Q${c[0]},${c[1]} ${b[0]},${b[1]}`);
+      const len = passPath.node().getTotalLength();
+      rocketLayer.raise();                                    // in front of everything
+      passer.style("display", null);
+      const start = performance.now();
+      function step(now) {
+        const L = (now - start) / 1000 * PASS_SPEED;
+        if (L >= len) { passer.style("display", "none"); scheduleRocketPass(); return; }
+        const pt = passPath.node().getPointAtLength(Math.max(0, L));
+        const ahead = passPath.node().getPointAtLength(Math.min(len, Math.max(0, L) + 3));
+        const heading = Math.atan2(ahead.x - pt.x, pt.y - ahead.y) * 180 / Math.PI;   // 0 = up
+        passer.attr("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${(heading - ROCKET.nose).toFixed(1)})`);
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
 
 
     // ---------- 4. THE LAYERS (from layers-data.js, bottom to top) ----------
@@ -486,10 +580,29 @@
     }
 
 
+    // ---------- 7b. MOVE THE COUPLE ----------
+    // The couple now stands on the dark cloud of the nebula, smaller, so the whale can dive
+    // behind them. One transform moves everything in the piece together
+    // (the picture, the pounding heart and the click outline).
+    // FEET = where their feet were on the collage, TO = where they stand now, SCALE = their size.
+    const COUPLE_FEET = [1249, 332], COUPLE_TO = [1355, 378], COUPLE_SCALE = 0.6;
+    const coupleD = layers.find(d => d.name === "couple");
+    const coupleShift = [COUPLE_TO[0] - COUPLE_SCALE * COUPLE_FEET[0], COUPLE_TO[1] - COUPLE_SCALE * COUPLE_FEET[1]];
+    const couplePiece = pieces.filter(d => d.name === "couple")
+      .attr("transform", `translate(${coupleShift[0]}, ${coupleShift[1]}) scale(${COUPLE_SCALE})`);
+    // the name tag keeps its normal size (and moves a little left so it is not cut by the screen edge)
+    couplePiece.select(".tag").attr("transform", d => `translate(${d.tag[0] - 50}, ${d.tag[1]}) rotate(${d.tilt}) scale(${1 / COUPLE_SCALE})`);
+    // the zoom into the Love world reads these numbers, so they follow the couple too
+    coupleD.x = coupleShift[0] + COUPLE_SCALE * coupleD.x;
+    coupleD.y = coupleShift[1] + COUPLE_SCALE * coupleD.y;
+    coupleD.w *= COUPLE_SCALE;
+    coupleD.h *= COUPLE_SCALE;
+
+
     // ---------- 8. DRAGON FLAME (stop-motion test) ----------
     // A few cut-paper frames played at 8 frames per second, like stop motion:
     // spark -> big flame (flickers) -> flame breaks off -> smoke puffs -> wisps -> pause.
-    const mouth = [376, 294];                 // where the dragon's mouth is on the collage
+    const mouth = [375, 315];                 // where the dragon's mouth is on the collage
     const FPS = 8;
 
     // a second paper filter for the flame whose rough edge is re-cut every frame ("boiling")
@@ -569,18 +682,54 @@
       []
     ];
 
-    // FIRE BREATH: a storybook flame bursts from the mouth (frames flame2-1..8.png).
+    // STEAM: after the fire, a puff of steam hisses out of the mouth and shoots forward,
+    // the same way as the fire, like pouring water on a campfire (frames steam-1..9.png).
     // [picture, x, y, width, opacity] — x/y from the mouth, in collage pixels
-    // a storybook flame (Over the Garden Wall-ish): ragged gouache tongues with ink outlines that
-    // spark, swell into a wide burst, flicker, shrink and pop into little paper embers. No smoke.
-    const SW = 250, SH = SW * 420 / 360;                    // frame size; the mouth sits near the bottom-left
-    const at = [-SW * 0.18, -SH * 0.86];
-    const breath = [1, 2, 3, 4, 5, 6, 7, 8].map(n => [[`flame2-${n}.png`, at[0], at[1], SW, 1]]).concat([[]]);
+    const SW = 182, SH = SW * 940 / 1400;                   // frame size; the mouth sits at the left, a bit below the middle
+    const at = [-SW * 90 / 1400, -SH * 640 / 940];
+    const breath = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => [[`steam-${n}.png`, at[0], at[1], SW, 1]]).concat([[]]);
     breath.forEach(f => f.length && (new Image().src = f[0][0]));      // load early, no flicker
-    //               spark grow BURST flicker....... shrink pop   then a quiet pause
-    const sequence = [0, 1, 2, 3, 4, 5, 4, 3, 5, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8];
 
     const dragonGroup = pieces.filter(d => d.name === "dragon");
+    const dragonD = layers.find(d => d.name === "dragon");
+    const dragonArt = dragonGroup.select(".art");
+
+    // DRAGON PUPPET: the dragon is cut into pieces like a paper puppet
+    // (back wing, front wing, body), plus two fire pictures (small and big).
+    // All the pictures have the same size and position, so they line up exactly.
+    function dragonPicture(src, before) {
+      return dragonArt.insert("image", before)
+        .attr("href", src)
+        .attr("x", dragonD.x).attr("y", dragonD.y)
+        .attr("width", dragonD.w).attr("height", dragonD.h)
+        .attr("filter", "url(#liftUneven)")
+        .style("pointer-events", "none");
+    }
+    const dragonBody = dragonArt.select("image");                     // dragon-body.png (from layers-data.js)
+    const wingFront  = dragonPicture("dragon-wing-bottom.png", () => dragonBody.node());   // behind the body
+    const wingBack   = dragonPicture("dragon-wing-top.png", () => wingFront.node());       // behind everything
+    const fires = [null,                                               // 0 = no fire
+      dragonPicture("dragon-fire-1.png").style("display", "none"),     // 1 = small fire
+      dragonPicture("dragon-fire-2.png").style("display", "none")];    // 2 = big fire
+    function showFire(n) {
+      fires.forEach((img, i) => { if (img) img.style("display", i === n ? null : "none"); });
+    }
+    // where each wing is joined to the body: the wings turn around these points
+    const shoulderBack = [303, 311];
+    const shoulderFront = [320, 334];
+
+    // ONE BREATH, one row per frame (8 frames = 1 second):
+    // [fire (0 none, 1 small, 2 big), smoke picture (-1 = none), head jerk in degrees, wing flap in degrees]
+    const breathSeq = [
+      [1, -1, -3, -5],                                                // small fire, head pulls back
+      [2, -1, 4, -10], [2, -1, 3, -5], [2, -1, 4, 3], [2, -1, 3, -5], // big fire held about 1 second,
+      [2, -1, 2, -10], [2, -1, 1, -5], [2, -1, 0, 3], [2, -1, 0, -5], //   the wings beat twice
+      [1, -1, 0, 0],                                                  // the fire shrinks
+      [0, 0, 0, 0], [0, 1, 0, 0], [0, 2, 0, 0], [0, 3, 0, 0], [0, 4, 0, 0],  // a hiss of steam,
+      [0, 5, 0, 0], [0, 6, 0, 0], [0, 7, 0, 0], [0, 8, 0, 0],                //   it shoots forward and thins out
+      [0, 9, 0, 0]                                                           // steam gone
+    ];
+
     const flame = dragonGroup.select(".art").append("g")
       .attr("filter", "url(#lift)")
       .style("pointer-events", "none");
@@ -594,29 +743,135 @@
       if (!parts.length) { puffImg.attr("href", null); breathLines.selectAll("*").remove(); return; }
       const [src, x, y, w, op] = parts[0];
       puffImg.attr("href", src).attr("x", x).attr("y", y).attr("width", w).attr("opacity", op)
-        .attr("transform", "rotate(62)");                    // the flame leans forward, out over the dark sky
+        .attr("transform", null);                    // smoke leans forward, out over the dark sky
       breathLines.selectAll("*").remove();
     }
 
-    // the dragon jerks its head: pulls back on the spark, thrusts forward with the fire
-    const dragonD = layers.find(d => d.name === "dragon");
-    const pivot = [dragonD.x + dragonD.w * 0.42, dragonD.y + dragonD.h * 0.55];
-    const dragonImg = dragonGroup.select(".art image");
-    const jerk = [-3, 4, 3, 4, 3, 2, 1, 0];                      // degrees, for the first frames of each breath
+    // the dragon rests, and every 5 to 10 seconds it breathes fire
+    const pivot = [dragonD.x + dragonD.w * 0.4, dragonD.y + dragonD.h * 0.5];   // middle of its body
     const flameBase = `translate(${mouth[0]}, ${mouth[1]})`;
-    let step = 0;
+    let step = -1;                 // -1 = resting
+    let restLeft = 8 * 3;          // frames left until the next breath (first one after 3 seconds)
     setInterval(() => {
-      const a = step < jerk.length ? jerk[step] : 0;
-      dragonImg.attr("transform", a ? `rotate(${a}, ${pivot[0]}, ${pivot[1]})` : null);
-      flame.attr("transform", `rotate(${a}, ${pivot[0]}, ${pivot[1]}) ${flameBase}`);
-      drawFrame(sequence[step]);
-      boilNoise.attr("seed", Math.floor(Math.random() * 1000));   // re-cut the paper edge
-      step = (step + 1) % sequence.length;
+      if (step < 0) {                                       // resting: count down, then breathe
+        restLeft--;
+        if (restLeft > 0) return;
+        step = 0;
+      }
+      const [fire, smoke, a, flap] = breathSeq[step];
+      const turn = a ? `rotate(${a}, ${pivot[0]}, ${pivot[1]})` : "";
+      // the whole dragon jerks its head; the wings also turn around their shoulders
+      [dragonBody, fires[1], fires[2]].forEach(img => img.attr("transform", turn || null));
+      wingBack.attr("transform", `${turn} rotate(${flap}, ${shoulderBack[0]}, ${shoulderBack[1]})`);
+      wingFront.attr("transform", `${turn} rotate(${-flap * 0.7}, ${shoulderFront[0]}, ${shoulderFront[1]})`);
+      showFire(fire);
+      flame.attr("transform", `${turn} ${flameBase}`);
+      drawFrame(smoke < 0 ? breath.length - 1 : smoke);     // the last one = no smoke
+      boilNoise.attr("seed", Math.floor(Math.random() * 1000));
+      step++;
+      if (step === breathSeq.length) {                      // breath finished: rest 5 to 10 seconds
+        step = -1;
+        restLeft = Math.round(8 * (5 + Math.random() * 5));
+      }
     }, 1000 / FPS);
 
-    // hovering the dragon makes it breathe fire right away
-    dragonGroup.on("mouseenter.flame", () => { step = 0; });
+    // hovering the dragon makes it breathe fire right away (if it is resting)
+    dragonGroup.on("mouseenter.flame", () => { if (step < 0) restLeft = 1; });
 
+
+
+    // ---------- 8b. THE WHALE (stop motion) ----------
+    // Every so often a whale dives out of the upper nebula and hides in the dark clouds below.
+    // whale-1..5.png only hold the pixels where the whale is, with the same size and place
+    // as the nebula picture, so they lie on top of it like transparent sheets.
+    const nebulaGroup = pieces.filter(d => d.name === "nebula");
+    const nebulaD = layers.find(d => d.name === "nebula");
+    const whaleFrames = [1, 2, 3, 4, 5].map(n => nebulaGroup.select(".art").append("image")
+      .attr("href", `whale-${n}.png`)
+      .attr("x", nebulaD.x).attr("y", nebulaD.y)
+      .attr("width", nebulaD.w).attr("height", nebulaD.h)
+      .attr("filter", "url(#lift)")
+      .style("pointer-events", "none")
+      .style("display", "none"));
+    function showWhale(n) {                                   // -1 = no whale
+      whaleFrames.forEach((img, i) => img.style("display", i === n ? null : "none"));
+    }
+    // each whale picture stays 2 frames (a quarter of a second each, about 1.2 seconds in all)
+    //               peeks  out   dives  sinks  tail   gone
+    const whaleSeq = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, -1];
+    let whaleStep = -1;            // -1 = resting
+    let whaleRest = 8 * 6;         // frames left until the next dive (first one after 6 seconds)
+    setInterval(() => {
+      if (whaleStep < 0) {                                    // resting: count down, then dive
+        whaleRest--;
+        if (whaleRest > 0) return;
+        whaleStep = 0;
+      }
+      showWhale(whaleSeq[whaleStep]);
+      whaleStep++;
+      if (whaleStep === whaleSeq.length) {                    // dive finished: rest 6 to 12 seconds
+        whaleStep = -1;
+        whaleRest = Math.round(8 * (6 + Math.random() * 6));
+      }
+    }, 1000 / FPS);
+
+    // hovering the nebula makes the whale dive right away (if it is resting)
+    nebulaGroup.on("mouseenter.whale", () => { if (whaleStep < 0) whaleRest = 1; });
+
+
+    // ---------- 17. THE STAIRS (background) ----------
+    // A painted staircase melts into the sky behind the dancing foxes and climbs away into the
+    // distance: it gets fainter toward the top. It is part of the background, so it sits under
+    // everything else and does not react to the mouse.
+    const STAIRS = { x: 678.3, y: 219.9, w: 621.7, h: 860.3 };   // where it sits on the collage
+    const stairsLayer = svg.insert("g", ":first-child").attr("class", "stairs").style("pointer-events", "none");
+    stairsLayer.append("image").attr("href", "stairs-bg.png")
+      .attr("x", STAIRS.x).attr("y", STAIRS.y).attr("width", STAIRS.w).attr("height", STAIRS.h);
+
+    // TWO RABBITS hop up the stairs, step by step, and vanish at the top (stop motion, 4 per second).
+    // Two cut-out poses: crouched on a step, and stretched out in the air between two steps.
+    const POSE = {
+      crouch: { src: "rabbit-crouch.png", w: 71, h: 64, fx: 35, fy: 64 },   // fx, fy = where its feet are
+      leap:   { src: "rabbit-leap.png",   w: 84, h: 94, fx: 42, fy: 60 }    // (for the leap: its middle)
+    };
+    // where the rabbits land, from the bottom step up (collage pixels)
+    const STEPS = [[1041, 764], [1071, 702], [1064, 650], [1038, 597], [1005, 545], [972, 492], [939, 439], [916, 394]];
+    const LIFT = 22;                                              // how high a hop goes
+
+    // turn the steps into a list of frames: [pose, x, y, face left?, size, opacity]
+    const hopFrames = [];
+    const yNear = STEPS[0][1], yFar = STEPS[STEPS.length - 1][1];
+    const size = y => 1 - 0.35 * (yNear - y) / (yNear - yFar);   // smaller as it climbs away
+    STEPS.forEach(([x, y], i) => {
+      const next = STEPS[i + 1];
+      const left = next ? next[0] < x : true;
+      const fade = i === 0 ? [0.4, 0.8, 1] : [1, 1, 1];          // the first rabbit fades in
+      fade.forEach(o => hopFrames.push(["crouch", x, y, left, size(y), o]));
+      if (next) {
+        const mx = (x + next[0]) / 2, my = (y + next[1]) / 2 - LIFT;
+        hopFrames.push(["leap", mx, my, left, size(my), 1]);
+      }
+    });
+    const topStep = STEPS[STEPS.length - 1];
+    [0.6, 0.3, 0].forEach(o => hopFrames.push(["crouch", topStep[0], topStep[1], true, size(topStep[1]), o]));   // vanishes at the top
+    for (let k = 0; k < 8; k++) hopFrames.push(null);               // a short pause before the next climb
+
+    function makeRabbit(startAt) {
+      const g = stairsLayer.append("g").style("opacity", 0.85);
+      const img = g.append("image");
+      let step = startAt;
+      return () => {
+        const f = hopFrames[step++ % hopFrames.length];
+        if (!f) { g.style("display", "none"); return; }
+        const [pose, x, y, left, k, o] = f, p = POSE[pose];
+        g.style("display", null).style("opacity", 0.85 * o)
+          .attr("transform", `translate(${x}, ${y}) scale(${left ? -k : k}, ${k})`);
+        img.attr("href", p.src).attr("x", -p.fx).attr("y", -p.fy).attr("width", p.w).attr("height", p.h);
+      };
+    }
+    Object.values(POSE).forEach(p => { new Image().src = p.src; });   // load early, no flicker
+    const rabbits = [makeRabbit(0), makeRabbit(Math.floor(hopFrames.length / 2))];   // the second one is half a climb behind
+    setInterval(() => rabbits.forEach(hop => hop()), 1000 / 4);
 
 
     // ---------- 12. THE DANCERS: a simple flip dance ----------
@@ -633,12 +888,36 @@
     }, 420);
 
 
-    // ---------- 13. THE POUNDING HEART (a gag from "The Mask") ----------
-    // A cut-paper heart bursts out of his chest toward her, ba-dum ba-dum,
-    // stretching his green shirt with it. Stop-motion: 12 frames per second.
-    const CHEST = [1262, 192];                                     // his chest on the collage
-    const coupleArt = pieces.filter(d => d.name === "couple").select(".art");
-    const heartG = coupleArt.append("g").style("pointer-events", "none");
+    // ---------- 13. THE DANCING COUPLE + THE POUNDING HEART (a gag from "The Mask") ----------
+    // THE DANCE: three drawings of the couple swap twice a second, in the order 1, 3, 2, 3
+    // (they hold each other, her dress flies up, she twirls under his arm, the dress flies again).
+    const coupleArt = couplePiece.select(".art");
+    const coupleBase = coupleArt.select("image").classed("dance", true);          // couple-dance-1.png
+    const danceFrames = [coupleBase].concat(["couple-dance-2.png", "couple-dance-3.png"].map(src =>
+      coupleArt.append("image").attr("class", "dance").attr("href", src)
+        .attr("x", coupleBase.attr("x")).attr("y", coupleBase.attr("y"))
+        .attr("width", coupleBase.attr("width")).attr("height", coupleBase.attr("height"))
+        .attr("filter", coupleBase.attr("filter"))
+        .style("pointer-events", "none").style("display", "none")));
+    const DANCE = [0, 2, 1, 2];                       // picture 1, 3, 2, 3 (counting from 0)
+    // where his chest is in each picture, and which way she is (1 = to his right, -1 = to his left)
+    const CHESTS = [[1275, 145], [1308, 150], [1282, 150]];
+    const DIRS = [1, -1, 1];
+    let CHEST = CHESTS[0], DIR = DIRS[0];
+    let coupleStep = 0;
+    setInterval(() => {
+      const n = DANCE[coupleStep++ % DANCE.length];
+      danceFrames.forEach((img, i) => img.style("display", i === n ? null : "none"));
+      CHEST = CHESTS[n]; DIR = DIRS[n];
+    }, 1000 / 2);
+
+    // THE HEART: a cut-paper heart bursts out of his chest toward her, ba-dum ba-dum,
+    // stretching his green shirt with it. It only appears while the mouse is on the couple,
+    // or while their world (Love) is open. Stop-motion: 12 frames per second.
+    let coupleHover = false;
+    couplePiece.on("mouseenter.heart", () => { coupleHover = true; })
+               .on("mouseleave.heart", () => { coupleHover = false; });
+    const heartG = coupleArt.append("g").style("pointer-events", "none").style("display", "none");
     const shirt = heartG.append("path").attr("fill", "#6f7d3e").attr("stroke", "#3d4422").attr("stroke-width", 0.8);
     const heart = heartG.append("g");
     // a stitched felt heart painted in gouache, like a patch sewn on his shirt (Over the Garden Wall-ish):
@@ -655,7 +934,7 @@
       thump.append("rect").attr("x", 26).attr("y", -1.5).attr("width", 9 + (k % 2) * 5).attr("height", 3)
         .attr("rx", 1).attr("fill", "#f4eedc").attr("transform", `rotate(${ang})`);
     });
-    const coupleImg = pieces.filter(d => d.name === "couple").select(".art image");
+    const coupleImg = coupleArt.selectAll("image.dance");
 
     // each frame: [size, how far out, stretch (>1 = squashed long), shake the couple?]
     // two violent beats - a smaller one, then a huge one with impact lines - then a held pause
@@ -666,17 +945,20 @@
       [.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0]];
     let heartStep = 0;
     setInterval(() => {
+      const showHeart = coupleHover || couplePiece.classed("active");
+      heartG.style("display", showHeart ? null : "none");
+      if (!showHeart) { heartStep = 0; coupleImg.attr("transform", null); return; }   // starts again from the first beat
       const [s, out, st, shake] = beatFrames[heartStep++ % beatFrames.length];
-      const hx = CHEST[0] + out, hy = CHEST[1] - out * 0.12;
+      const hx = CHEST[0] + out * DIR, hy = CHEST[1] - out * 0.12;
       if (heartStep % 2 === 0) heartImg.attr("href", HEART_FRAMES[(heartStep / 2) % 3]);
-      heart.attr("transform", `translate(${hx},${hy}) rotate(${-10 + out * 0.25}) scale(${s * st},${s / st})`)
+      heart.attr("transform", `translate(${hx},${hy}) rotate(${(-10 + out * 0.25) * DIR}) scale(${s * st},${s / st})`)
            .style("opacity", out === 0 ? 0 : 1);
-      thump.attr("transform", `translate(${hx},${hy - 4}) scale(${s / 2.4})`).style("opacity", shake === 2 ? 1 : 0);
+      thump.attr("transform", `translate(${hx},${hy - 4}) scale(${s / 2.4 * DIR},${s / 2.4})`).style("opacity", shake === 2 ? 1 : 0);
       // the shirt is pulled out like stretched fabric, from his chest to the heart
-      const r = 6 + s * 5;
+      const r = 6 + s * 5, d = DIR;
       shirt.attr("d", out < 2 ? null :
-        `M${CHEST[0] - 2},${CHEST[1] - 9} C${CHEST[0] + out * 0.3},${CHEST[1] - 6} ${hx - r * 1.2},${hy - r * 0.9} ${hx - r * 0.3},${hy - r * 0.6}
-         L${hx - r * 0.3},${hy + r * 0.6} C${hx - r * 1.2},${hy + r * 0.9} ${CHEST[0] + out * 0.3},${CHEST[1] + 6} ${CHEST[0] - 2},${CHEST[1] + 9}Z`);
+        `M${CHEST[0] - 2 * d},${CHEST[1] - 9} C${CHEST[0] + out * 0.3 * d},${CHEST[1] - 6} ${hx - r * 1.2 * d},${hy - r * 0.9} ${hx - r * 0.3 * d},${hy - r * 0.6}
+         L${hx - r * 0.3 * d},${hy + r * 0.6} C${hx - r * 1.2 * d},${hy + r * 0.9} ${CHEST[0] + out * 0.3 * d},${CHEST[1] + 6} ${CHEST[0] - 2 * d},${CHEST[1] + 9}Z`);
       // the whole couple jolts on the big beats
       const j = shake ? (shake === 2 ? 3 : 1.5) : 0;
       coupleImg.attr("transform", j ? `translate(${(Math.random() - .5) * j},${(Math.random() - .5) * j}) rotate(${(Math.random() - .5) * j}, ${CHEST[0]}, ${CHEST[1]})` : null);
@@ -809,22 +1091,64 @@
     }, 1000 / 15);
 
 
-    // ---------- 16. THE STAR BURST'S GLOW ----------
-    // A soft light blended into the drawing (screen blend), slowly brightening and fading.
-    const CORE = [767, 152];
-    const starArt = pieces.filter(d => d.name === "star").select(".art");
+    // ---------- 16. THE SPARKLER (stop motion) ----------
+    // sparkler-1.png is the stick alone; sparkler-2..5.png only hold the sparks, with the same
+    // size and place, so they lie on top of it like transparent sheets.
+    // It crackles calmly between 1 and 2 (now and then 3). When the mouse is on it, it flares up:
+    // 3 burns brighter, then 4 and 5 take turns until the mouse leaves.
+    const starGroup = pieces.filter(d => d.name === "star");
+    const starArt = starGroup.select(".art");
+    const starD = layers.find(d => d.name === "star");
+    const sparks = [null].concat([2, 3, 4, 5].map(n => starArt.append("image")    // sparks[n - 1] = picture n
+      .attr("href", `sparkler-${n}.png`)
+      .attr("x", starD.x).attr("y", starD.y)
+      .attr("width", starD.w).attr("height", starD.h)
+      .attr("filter", "url(#lift)")
+      .style("pointer-events", "none")
+      .style("display", "none")));
+
+    // a warm glow on the hot core, brighter when the flame is bigger (screen blend)
+    const CORE = [769, 149];                                     // the hot core on the collage
     const glowGrad = defs.append("radialGradient").attr("id", "coreGlow");
     glowGrad.append("stop").attr("offset", "0%").attr("stop-color", "#fff6d6").attr("stop-opacity", 0.9);
     glowGrad.append("stop").attr("offset", "35%").attr("stop-color", "#ffdf8a").attr("stop-opacity", 0.45);
     glowGrad.append("stop").attr("offset", "100%").attr("stop-color", "#ffc861").attr("stop-opacity", 0);
-    const halo = starArt.append("circle").attr("cx", CORE[0]).attr("cy", CORE[1]).attr("r", 48)
-      .attr("fill", "url(#coreGlow)").style("mix-blend-mode", "screen").style("pointer-events", "none");
-    const energyStart = performance.now();
+    const halo = starArt.append("circle").attr("cx", CORE[0]).attr("cy", CORE[1])
+      .attr("fill", "url(#coreGlow)").style("mix-blend-mode", "screen").style("pointer-events", "none")
+      .style("transition", "opacity 0.3s, r 0.3s");                // the glow changes softly, not in jumps
+    const GLOW = [0, 0.35, 0.5, 0.85, 0.75];                     // how bright the glow is for pictures 1..5
+
+    // the strip of tape that holds the sparkler on the page stays on top
+    starArt.append("image").attr("href", "sparkler-tape.png")
+      .attr("x", 774.5).attr("y", -21).attr("width", 89).attr("height", 73)
+      .style("pointer-events", "none");
+
+    function showSpark(n) {                                      // n = picture 1..5
+      sparks.forEach((img, i) => { if (img) img.style("display", i === n - 1 ? null : "none"); });
+      halo.attr("opacity", GLOW[n - 1]).attr("r", (30 + GLOW[n - 1] * 30).toFixed(1));
+    }
+
+    const SPARK_FPS = 2;                                         // pictures per second (lower = calmer)
+    // CRACKLE: a calm, steady rhythm that repeats: 1 and 2, and a 3 now and then
+    const CRACKLE = [1, 2, 1, 2, 1, 2, 3, 2];
+    let crackleStep = 0;
+    let bigStep = 0;
+    let big = false;                                             // true while the mouse is on the sparkler
     setInterval(() => {
-      const t = (performance.now() - energyStart) / 1000;
-      const on = 0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 7);        // one slow glow every 7 seconds
-      halo.attr("opacity", (on * 0.8).toFixed(3)).attr("r", (40 + on * 12).toFixed(1));
-    }, 1000 / 20);
+      if (big) showSpark(bigStep++ % 2 === 0 ? 4 : 5);           // BIG: 4 and 5 take turns
+      else showSpark(CRACKLE[crackleStep++ % CRACKLE.length]);   // otherwise it just crackles
+    }, 1000 / SPARK_FPS);
+
+    // it only grows big while the mouse is on it: it flares at once, and calms down when the mouse leaves
+    starGroup
+      .on("mouseenter.spark", () => { big = true; bigStep = 0; showSpark(3); })
+      .on("mouseleave.spark", () => { big = false; showSpark(3); });
+
+    // move the whole sparkler down a little, away from the top edge of the screen
+    // (picture, sparks, glow, tape, name tag and click outline all move together)
+    const SPARKLER_DOWN = 20;                                    // collage pixels
+    starGroup.attr("transform", `translate(0, ${SPARKLER_DOWN})`);
+    starD.y += SPARKLER_DOWN;                                    // so the zoom into the Sky world follows it too
 
 
     // ---------- 10. THE EYE: a pasted pupil that follows you ----------
