@@ -1929,27 +1929,18 @@
       if (noteEl.offsetTop + noteEl.offsetHeight > sh - 10) noteEl.style.top = Math.max(10, sh - noteEl.offsetHeight - 10) + "px";
     }).observe(noteEl, { attributes: true, attributeFilter: ["style"], childList: true, subtree: true });
 
-    // fullscreen (like samspratt.com): the framed picture zooms smoothly out to the screen edges
-    const DUR = 750, EASE = "cubic-bezier(.65,0,.35,1)";
+    // fullscreen: straight to edge-to-edge, no animation
     const screenBox = () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight });
     function placeAt(r) {
       stageEl.style.left = r.left + "px"; stageEl.style.top = r.top + "px";
       stageEl.style.width = r.width + "px"; stageEl.style.height = r.height + "px";
     }
-    let flyTimer = null;
     function fly(toFull) {
-      const frame = slotEl.getBoundingClientRect();
-      clearTimeout(flyTimer);
-      stageEl.style.transition = "none";
-      stageEl.classList.add("flying");
-      placeAt(toFull ? frame : screenBox());               // start where it is now
-      stageEl.getBoundingClientRect();                     // (makes the browser take the start position)
-      stageEl.style.transition = ["left", "top", "width", "height"].map(p => `${p} ${DUR}ms ${EASE}`).join(", ");
-      placeAt(toFull ? screenBox() : frame);               // ...and glide to the end
-      if (!toFull) flyTimer = setTimeout(() => {           // back in the frame: hand it back to the page layout
+      if (toFull) { stageEl.classList.add("flying"); placeAt(screenBox()); }
+      else {
         stageEl.classList.remove("flying");
-        ["left", "top", "width", "height", "transition"].forEach(p => stageEl.style.removeProperty(p));
-      }, DUR + 40);
+        ["left", "top", "width", "height"].forEach(p => stageEl.style.removeProperty(p));
+      }
     }
     d3.select("#fs").on("click", () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
