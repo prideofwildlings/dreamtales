@@ -195,6 +195,12 @@
     #message .t { display: block; font-size: 26px; color: #f4eedc; margin-bottom: 2px; }
     #message .s { display: block; }
     #message .h { font-size: 20px; color: #f4eedc; }
+    /* dance party (inside Music & dance): the UFO lights and the hanging star pulse with the music */
+    .party-ufo, .party-star { transition: filter .45s ease-out; }
+    .party-ufo.beat { filter: brightness(1.45) saturate(1.5) drop-shadow(0 0 9px rgba(120,255,170,.95)); transition: filter .06s; }
+    .party-ufo.beat.alt { filter: brightness(1.45) saturate(1.6) hue-rotate(110deg) drop-shadow(0 0 9px rgba(160,140,255,.95)); }
+    .party-star { filter: brightness(.8); }
+    .party-star.beat { filter: brightness(1.5) drop-shadow(0 0 14px rgba(255,214,120,.95)); transition: filter .06s; }
     /* every layer reacts when you hover it, like paper lifting off the page */
     #map .piece-added image { transform-box: fill-box; transform-origin: center; transition: transform .25s; }
     #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
@@ -956,18 +962,21 @@
       const g = stairsLayer.append("g").style("opacity", 0.85);
       const img = g.append("image");
       let step = startAt;
-      return () => {
+      const hop = () => {
         const f = hopFrames[step++ % hopFrames.length];
+        hop.frame = f;                                   // TEST: kept so the dance party can switch its pose
         if (!f) { g.style("display", "none"); return; }
         const [pose, x, y, left, k, o] = f, p = POSE[pose];
         g.style("display", null).style("opacity", 0.85 * o)
           .attr("transform", `translate(${x}, ${y}) scale(${left ? -k : k}, ${k})`);
         img.attr("href", p.src).attr("x", -p.fx).attr("y", -p.fy).attr("width", p.w).attr("height", p.h);
       };
+      hop.img = img;
+      return hop;
     }
     Object.values(POSE).forEach(p => { new Image().src = p.src; });   // load early, no flicker
     const rabbits = [makeRabbit(0), makeRabbit(Math.floor(hopFrames.length / 2))];   // the second one is half a climb behind
-    setInterval(() => rabbits.forEach(hop => hop()), 1000 / 4);
+    setInterval(() => { if (!window.danceParty) rabbits.forEach(hop => hop()); }, 1000 / 4);   // TEST: they stop climbing during the dance party
 
 
     // ---------- 12. THE DANCERS: a simple flip dance ----------
@@ -2027,6 +2036,49 @@
     }
     let lit = null;
     function setLit(g) { if (lit === g) return; if (lit) lit.classList.remove("hl"); lit = g; if (g) g.classList.add("hl"); }
+
+    // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
+    // Listens to the music (an analyser on the sound output) and finds its beats; with the sound off
+    // it keeps a gentle steady beat. On each beat: the rabbits switch pose (crouch <-> leap) where
+    // they stand, the UFO lights flash (green / violet), and the hanging star shines, then dims.
+    const danceK = themes.findIndex(t => t.id === "dance");
+    const findImg = name => document.querySelector(`image[href$="${name}"]`);
+    let analyser = null, wave = null, level = 0, lastBeat = 0, beatN = 0;
+    window.danceParty = false;
+    function onBeat(now) {
+      lastBeat = now; beatN++;
+      const ufo = findImg("ffe79efd2a8a4d653cfea0ddf5596d30.png"), star = findImg("20a12e58c2c54c6da05412c8d1407684.png");
+      [ufo, star].forEach(el => { if (!el) return; el.classList.add("beat"); setTimeout(() => el.classList.remove("beat"), 140); });
+      if (ufo) ufo.classList.toggle("alt", beatN % 2 === 0);
+      rabbits.forEach(r => {                              // same spot, other pose: the feet stay put
+        const f = r.frame; if (!f) return;
+        const p = POSE[beatN % 2 ? "leap" : "crouch"];
+        r.img.attr("href", p.src).attr("x", -p.fx).attr("y", -p.fy).attr("width", p.w).attr("height", p.h);
+      });
+    }
+    function setParty(on) {
+      if (on === window.danceParty) return;
+      window.danceParty = on;
+      ["ffe79efd2a8a4d653cfea0ddf5596d30.png", "20a12e58c2c54c6da05412c8d1407684.png"].forEach((n, i) => {
+        const el = findImg(n); if (el) el.classList.toggle(i ? "party-star" : "party-ufo", on);
+      });
+    }
+    (function partyLoop(now) {
+      setParty(svg.classed("zoomed") && focusK === danceK);
+      if (window.danceParty) {
+        let hit = false;
+        if (typeof soundOn !== "undefined" && soundOn && audio) {
+          if (!analyser) { analyser = audio.ac.createAnalyser(); analyser.fftSize = 1024; audio.out.connect(analyser); wave = new Float32Array(analyser.fftSize); }
+          analyser.getFloatTimeDomainData(wave);
+          let sum = 0; for (let i = 0; i < wave.length; i++) sum += wave[i] * wave[i];
+          const rms = Math.sqrt(sum / wave.length);
+          if (rms > level * 1.35 && rms > 0.004 && now - lastBeat > 200) hit = true;   // a note just started
+          level = level * 0.92 + rms * 0.08;
+        }
+        if (hit || now - lastBeat > 600) onBeat(now);    // no sound (or no clear beat): keep a calm 100 bpm
+      }
+      requestAnimationFrame(partyLoop);
+    })(0);
 
     function layerHover(event) {                          // lights up the layer under the mouse; true if there is one
       if (groupK >= 0 || svg.classed("zoomed")) { setLit(null); return false; }
