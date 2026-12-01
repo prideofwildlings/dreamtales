@@ -219,6 +219,13 @@
     #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
     #map .piece.hl .art { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
     #map.journey-hover { cursor: pointer; }
+    /* the Journeys cluster opened: same look as an opened piece (cluster bright, the rest darker, title in the middle) */
+    #map.grouped.jopen .piece, #map.grouped.jopen .piece-added, #map.grouped.jopen .piece-whale { opacity: 1; filter: brightness(.3) saturate(.6); }
+    #map.grouped.jopen .keep { filter: none !important; }
+    #map.grouped.jopen .keep .art { transform: none; }
+    #map.jopen g.stairs image { filter: brightness(.35) saturate(.6); }
+    body.jopen #card { display: none !important; }
+    body.grouped.jopen #message { display: block !important; }
     #map .piece-added.hl, #map .piece-whale.hl, #map .stairs.hl { filter: drop-shadow(4px 10px 10px rgba(0,0,0,.55)) brightness(1.08); }
     body > button[style*="bottom:14px"] { display: none !important; }   /* the "Edit collage" button: edit on the main page */
     #map.grouped ~ #dreambar, body.grouped #dreambar, body.grouped #message { display: none; }
@@ -621,6 +628,7 @@
     let openNode = null;     // the piece that is open
     // TEST: while a piece is open, every other piece's animation holds still
     function frozenFor(name) {
+      if (window.journeyOpen) return true;
       if (!svg.classed("zoomed")) return false;
       const d = openNode && d3.select(openNode).datum();
       return !d || d.name !== name;
@@ -656,7 +664,7 @@
       d3.select("#message").text(restMessage);
     }
 
-    d3.select("#back").on("click", closeWorld);
+    d3.select("#back").on("click", () => window.journeyOpen ? selectWorld(-1) : closeWorld());
 
 
     // ---------- 6. STARS = DREAMS ----------
@@ -997,7 +1005,7 @@
     }
     Object.values(POSE).forEach(p => { new Image().src = p.src; });   // load early, no flicker
     const rabbits = [makeRabbit(0), makeRabbit(Math.floor(hopFrames.length / 2))];   // the second one is half a climb behind
-    setInterval(() => { if (!svg.classed("zoomed")) rabbits.forEach(hop => hop()); }, 1000 / 4);   // TEST: they stop climbing during the dance party
+    setInterval(() => { if (!svg.classed("zoomed") && !window.journeyOpen) rabbits.forEach(hop => hop()); }, 1000 / 4);   // TEST: they stop climbing during the dance party
 
 
     // ---------- 12. THE DANCERS: a simple flip dance ----------
@@ -1854,6 +1862,19 @@
 
     // click: the whole dream on a torn book page
     svg.on("click.sky", function (event) {
+      if (groupK >= 0 && window.journeyOpen) {
+        if (hovered < 0) return;
+        const i = hovered;
+        d3.select("#note").style("display", "none");
+        getDream(i).then(d => {
+          const body = escapeHTML(d[0]);
+          showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
+            <h3>${st[i] < 0 ? "An everyday dream" : "A dream of " + themes[st[i]].label}</h3>
+            <p class="small">${escapeHTML(d[1])}${d[2] ? " · " + escapeHTML(d[2]) : ""}</p>
+            <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>`);
+        });
+        return;
+      }
       if (groupK >= 0) { if (hovered >= 0) { groupCur = groupList.indexOf(hovered); showCard(); d3.select("#note").style("display", "none"); } return; }
       if (hovered < 0) return;
       const i = hovered;
@@ -1909,6 +1930,7 @@
 
     function selectWorld(gi) {
       if (svg.classed("zoomed")) closeWorld();
+      if (window.journeyOpen) endJourney();
       if (typeof setLit === "function") setLit(null);
       groupK = gi; groupSub = null; hovered = -1; lens = null;
       d3.select("#note").style("display", "none");
@@ -2087,8 +2109,28 @@
         : (document.querySelector(`image[href$="${n}.png"]`) || {}).closest?.(".piece-added")).filter(Boolean);
     }
     addEventListener("load", () => setTimeout(findJourney, 350));
+    window.journeyOpen = false;
+    function openJourney() {
+      const gi = worldGroups.findIndex(g => g.name === "Journeys"), g = worldGroups[gi];
+      const keep = journeyGroups.slice();
+      selectWorld(gi);
+      window.journeyOpen = true;
+      groupCur = -1;                                      // no "current dream" ring: here you press a star to read it
+      keep.forEach(n => n.classList.add("keep"));
+      svg.classed("jopen", true); d3.select("body").classed("jopen", true);
+      veil.interrupt().attr("opacity", 0);
+      d3.select("#back").style("display", "block");
+      d3.select("#message").html(`<span class="t">Journeys</span><span class="s">${g.count.toLocaleString()} of ${N.toLocaleString()} dreams (${(100 * g.count / N).toFixed(1)}%)</span>`);
+    }
+    function endJourney() {
+      window.journeyOpen = false;
+      (journeyGroups || []).forEach(n => n.classList.remove("keep"));
+      svg.classed("jopen", false); d3.select("body").classed("jopen", false);
+      d3.select("#back").style("display", "none");
+      d3.select("#message").text(restMessage);
+    }
     svg.on("click.journey", () => {
-      if (lit && lit === journeyGroups && groupK < 0 && !svg.classed("zoomed")) selectWorld(worldGroups.findIndex(g => g.name === "Journeys"));
+      if (lit && lit === journeyGroups && groupK < 0 && !svg.classed("zoomed")) openJourney();
     });
 
     // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
