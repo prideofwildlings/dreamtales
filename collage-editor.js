@@ -8,6 +8,7 @@
 //   click a piece = select · drag = move · corner handles = scale · round top handle = rotate
 //   (Shift snaps to 15°) · arrows = nudge · H = hide while editing · Ctrl+Z / Ctrl+Y = undo / redo · Delete = remove an added image
 //   drop image files onto the page = add them to the collage
+// Select a piece + "Save image" = download its picture file (e.g. to open in Photoshop).
 // When you're happy, press "Download collage-edits.js" (or Copy) and put that file in the repo,
 // together with any image files you added.
 (function () {
@@ -231,6 +232,7 @@
     <button data-a="flip" title="Flip horizontally">Flip</button>
     <button data-a="hide" title="Hide while editing (H)">Hide</button>
     <button data-a="reset" title="Back to original">Reset</button>
+    <button data-a="saveimg" title="Download this piece's image file (to open in Photoshop)">Save image</button>
     <button data-a="delete" class="del" title="Remove this added image (Delete)">Delete</button>
     <span class="info"></span>`;
   document.body.appendChild(bar);
@@ -592,6 +594,21 @@
   }
   const addedNote = () => edits.added.length ? " — also add: " + edits.added.map(a => a.src).join(", ") : "";
 
+  // download the selected piece's picture as a file, with the name the site uses
+  function saveImage(it) {
+    const added = edits.added.find(x => x.name === it.name);
+    const href = it.img && (it.img.getAttribute("href") || it.img.getAttribute("xlink:href"));
+    if (!href) return say("no image file for this piece");
+    const file = added ? added.src : decodeURIComponent(href.split("?")[0].split("/").pop());
+    fetch(href).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(blob => {
+      const url = URL.createObjectURL(blob);
+      const link = Object.assign(document.createElement("a"), { href: url, download: file });
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      say("saved " + file);
+    }).catch(() => say("could not download " + file));
+  }
+
   function run(a) {
     const e = sel && get(sel.name);
     if (a === "fwd") restack(1);
@@ -599,6 +616,7 @@
     if (a === "front") restack("front");
     if (a === "bottom") restack("bottom");
     if (a === "flip" && e) { remember(); e.flip = !e.flip; apply(sel); draw(); save(); }
+    if (a === "saveimg" && sel) saveImage(sel);
     if (a === "reset" && e) { remember(); delete edits.pieces[sel.name]; get(sel.name); apply(sel); draw(); save(); }
     if (a === "delete") deleteSel();
     if (a === "hide" && sel) setHidden(sel, !sel.hidden);
