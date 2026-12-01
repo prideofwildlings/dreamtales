@@ -198,7 +198,9 @@
     #subs button { font-style: italic; }
     #subs button.on { color: #1d1a17; border-bottom-color: #1d1a17; }
     #gnote { display: none; }
-    #note { display: none !important; }                        /* no pop-ups on hover: a dream only shows when you press a star */
+    #note { width: 250px; max-width: none; z-index: 7; }       /* same size every time, above the card */
+    #note .more { margin-top: 8px; font-size: 11px; font-style: italic; opacity: .5; }
+    #card #cardText { max-height: 30vh; overflow-y: auto; padding-right: 4px; }   /* the full dream, scrolls if long */
     #card { position: absolute; top: 18px; left: 18px; width: min(330px, 40%); display: none; z-index: 6;
             background: #f4eedc; color: #2a2350; font-family: "Courier New", monospace; font-size: 13px; line-height: 1.45;
             padding: 14px 16px 10px; transform: rotate(-1deg); box-shadow: 5px 8px 14px rgba(0,0,0,0.55); }
@@ -216,7 +218,7 @@
     <button id="back">&larr; back to the collage</button>
     <div id="note"></div>
     <div id="card"><div class="id" id="cardId"></div><div id="cardText"></div>
-      <div class="row"><button class="more" id="cardMore">read the whole dream</button>
+      <div class="row"><span></span>
         <span><button id="cardPrev" title="previous (←)">←</button><span id="cardPos"></span><button id="cardNext" title="next (→)">→</button></span></div></div>
     <p id="message"></p>
     <div id="pageWrap"><div id="page"></div></div>
@@ -1754,22 +1756,16 @@
       const m = svg.node().getScreenCTM();
       const found = tree.find(mx, my, 9 / (m.a * MAG));  // the star under the centre of the lens
       const i = found === undefined ? -1 : found;
-      if (i === hovered) {
-        if (i >= 0) {
-          const [px, py] = d3.pointer(event, document.getElementById("stage"));
-          d3.select("#note").style("left", (px + LENS_R + 16) + "px").style("top", (py - 40) + "px");
-        }
-        return;
-      }
+      [notePx, notePy] = d3.pointer(event, document.getElementById("stage"));
+      if (i === hovered) { if (i >= 0) placeNote(); return; }
       hovered = i;
       if (i < 0) { d3.select("#note").style("display", "none"); return; }
-      const [px, py] = d3.pointer(event, document.getElementById("stage"));
-      d3.select("#note").style("display", "block")
-        .style("left", (px + LENS_R + 16) + "px").style("top", (py - 40) + "px")
-        .html(`<div class="id">${themeName(i)}</div>…`);
+      d3.select("#note").style("display", "block").html(`<div class="id">${themeName(i)}</div>…`);
+      placeNote();
       getDream(i).then(d => {
         if (hovered !== i) return;
-        d3.select("#note").html(`<div class="id">${themeName(i)} · ${escapeHTML(d[1])}</div>${escapeHTML(shorten(d[0], 180))}`);
+        d3.select("#note").html(previewHTML(themeName(i), d));
+        placeNote();
       });
     });
     svg.on("mouseleave.sky", () => { lens = null; hovered = -1; d3.select("#note").style("display", "none"); });
@@ -1881,7 +1877,7 @@
       getDream(i).then(d => {
         if (groupList[groupCur] !== i) return;
         d3.select("#cardId").text(`${subLabel(st[i])} · ${d[1]}${d[2] ? " · " + d[2] : ""}`);
-        d3.select("#cardText").text(shorten(d[0], 360));
+        d3.select("#cardText").text(d[0]); d3.select("#cardText").property("scrollTop", 0);
       });
     }
     function stepWorld(k) {
@@ -1891,7 +1887,7 @@
     }
     d3.select("#cardPrev").on("click", () => stepWorld(-1));
     d3.select("#cardNext").on("click", () => stepWorld(1));
-    d3.select("#cardMore").on("click", () => {
+    if (false) d3.select("#cardMore").on("click", () => {
       const i = groupList[groupCur];
       getDream(i).then(d => {
         const body = escapeHTML(d[0]);
@@ -1902,7 +1898,14 @@
       });
     });
 
+    // hover preview: the first ~25 words + a quiet hint; pressing shows the whole dream
+    const PREVIEW_WORDS = 25;
+    function firstWords(t, n) { const w = t.split(/\s+/); return w.length <= n ? t : w.slice(0, n).join(" ") + "…"; }
+    function previewHTML(label, d) {
+      return `<div class="id">${escapeHTML(label)} · ${escapeHTML(d[1])}</div>${escapeHTML(firstWords(d[0], PREVIEW_WORDS))}<div class="more">press to read in full</div>`;
+    }
     // the dream note sits to the right of the lens, or to its left when there's no room
+    const noteEl = document.getElementById("note");
     let notePx = 0, notePy = 0;
     function placeNote() {
       noteEl.style.left = "0px";                            // measure it at full width (near the edge it gets squeezed)
@@ -1910,7 +1913,10 @@
       let l = notePx + gap;
       if (l + w > stageEl.clientWidth - 10) l = notePx - gap - w;
       noteEl.style.left = Math.max(10, l) + "px";
-      noteEl.style.top = Math.max(10, Math.min(stageEl.clientHeight - h - 10, notePy - 40)) + "px";
+      let floor = stageEl.clientHeight - 10;                // keep clear of the describe bar when it's showing
+      const bar = document.getElementById("dreambar");
+      if (bar && getComputedStyle(bar).display !== "none" && !bar.classList.contains("hidebar")) floor = bar.offsetTop - 12;
+      noteEl.style.top = Math.max(10, Math.min(floor - h, notePy - 40)) + "px";
     }
     function groupHover(event) {
       lens = d3.pointer(event, canvas);                    // the magnifying lens works inside a world too
@@ -1927,7 +1933,7 @@
       placeNote();
       getDream(i).then(d => {
         if (hovered !== i) return;
-        d3.select("#note").html(`<div class="id">${subLabel(st[i])} · ${escapeHTML(d[1])}</div>${escapeHTML(shorten(d[0], 140))}`);
+        d3.select("#note").html(previewHTML(subLabel(st[i]), d));
         placeNote();
       });
     }
@@ -1941,17 +1947,6 @@
     });
 
     const stageEl = document.getElementById("stage"), slotEl = document.getElementById("slot");
-    // keep the hover note inside the picture (it was getting cut off at the right edge)
-    const noteEl = document.getElementById("note");
-    new MutationObserver(() => {
-      if (noteEl.style.display === "none") return;
-      const sw = stageEl.clientWidth, sh = stageEl.clientHeight;
-      if (noteEl.offsetLeft + noteEl.offsetWidth > sw - 10) {     // no room on the right: jump to the left of the lens / cursor
-        const gap = lens ? 2 * (LENS_R + 16) : 36;
-        noteEl.style.left = Math.max(10, noteEl.offsetLeft - noteEl.offsetWidth - gap) + "px";
-      }
-      if (noteEl.offsetTop + noteEl.offsetHeight > sh - 10) noteEl.style.top = Math.max(10, sh - noteEl.offsetHeight - 10) + "px";
-    }).observe(noteEl, { attributes: true, attributeFilter: ["style"], childList: true, subtree: true });
 
     // fullscreen: straight to edge-to-edge, no animation
     const screenBox = () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight });
