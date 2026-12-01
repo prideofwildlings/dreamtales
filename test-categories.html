@@ -1741,7 +1741,7 @@
         focusLines.push([best[1], best[2]]); inTree.push(best[2]); rest.splice(best[3], 1);
       }
       const n = idx.length;
-      d3.select("#message").html(`<span class="t">${escapeHTML(themes[focusK].label)}</span><span class="s">${n.toLocaleString()} of ${N.toLocaleString()} dreams · ${(100 * n / N).toFixed(1)}% · each star is one dream</span>`);
+      d3.select("#message").html(`<span class="t">${escapeHTML(themes[focusK].label)}</span><span class="s">${n.toLocaleString()} of ${N.toLocaleString()} dreams (${(100 * n / N).toFixed(1)}%)</span>`);
       // the view: around the piece and all its stars, same shape as the collage
       const xs = idx.map(i => sx[i]).concat([piece.x, piece.x + piece.w]);
       const ys = idx.map(i => sy[i]).concat([piece.y, piece.y + piece.h]);
