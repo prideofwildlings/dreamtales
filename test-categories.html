@@ -2097,6 +2097,95 @@
       requestAnimationFrame(partyLoop);
     })(0);
 
+    // ---------- TEST: THE MOON'S SILENCE (in the spirit of the "Gravity" score; all original, made live) ----------
+    // Pressing the moon: the soundtrack muffles and drops away, like putting on a space helmet.
+    // What's left: a deep drone you feel more than hear, slow breathing, a faraway heartbeat,
+    // a whisper of radio static, and now and then a glassy tone that swells up and cuts to silence.
+    const moonK = themes.findIndex(t => t.id === "moon");
+    let helmet = null, moonFx = null;
+    function noiseBuffer(ac, secs) {
+      const b = ac.createBuffer(1, ac.sampleRate * secs, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return b;
+    }
+    function ensureHelmet() {                              // a filter + volume between the music and the speakers
+      if (helmet) return helmet;
+      const ac = audio.ac, lp = ac.createBiquadFilter(), duck = ac.createGain();
+      lp.type = "lowpass"; lp.frequency.value = 20000; lp.Q.value = 0.5;
+      audio.out.disconnect(); audio.out.connect(lp); lp.connect(duck); duck.connect(ac.destination);
+      if (analyser) audio.out.connect(analyser);
+      return (helmet = { lp, duck });
+    }
+    function startMoon() {
+      const ac = audio.ac, t = ac.currentTime, h = ensureHelmet();
+      h.lp.frequency.cancelScheduledValues(t); h.lp.frequency.setTargetAtTime(320, t, 0.12);   // muffled...
+      h.duck.gain.cancelScheduledValues(t); h.duck.gain.setTargetAtTime(0.18, t, 0.15);         // ...and far away
+      const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+      out.gain.setTargetAtTime(1, t + 0.4, 1.2);
+      const nodes = [], timers = [];
+      // 1. the deep drone
+      const droneLp = ac.createBiquadFilter(); droneLp.type = "lowpass"; droneLp.frequency.value = 180; droneLp.connect(out);
+      const droneG = ac.createGain(); droneG.gain.value = 0.05; droneG.connect(droneLp);
+      [[41.2, 0], [61.7, 3], [41.2, -4]].forEach(([f, cents]) => {
+        const o = ac.createOscillator(); o.frequency.value = f; o.detune.value = cents; o.connect(droneG); o.start(); nodes.push(o);
+      });
+      const wob = ac.createOscillator(), wobG = ac.createGain(); wob.frequency.value = 0.07; wobG.gain.value = 0.02;
+      wob.connect(wobG); wobG.connect(droneG.gain); wob.start(); nodes.push(wob);
+      // 2. slow breathing inside the helmet (filtered noise, in ... out ... every ~5.5 s)
+      const breath = ac.createBufferSource(); breath.buffer = noiseBuffer(ac, 4); breath.loop = true;
+      const bBp = ac.createBiquadFilter(); bBp.type = "bandpass"; bBp.frequency.value = 520; bBp.Q.value = 0.8;
+      const bG = ac.createGain(); bG.gain.value = 0;
+      breath.connect(bBp); bBp.connect(bG); bG.connect(out); breath.start(); nodes.push(breath);
+      const breathe = () => { const n = ac.currentTime;
+        bG.gain.setTargetAtTime(0.022, n, 0.7); bG.gain.setTargetAtTime(0.0, n + 1.9, 0.5);         // in
+        bG.gain.setTargetAtTime(0.015, n + 2.7, 0.8); bG.gain.setTargetAtTime(0.0, n + 4.4, 0.6); };  // out
+      breathe(); timers.push(setInterval(breathe, 5600));
+      // 3. a faraway heartbeat (lub-dub)
+      const thump = (when, a) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.setValueAtTime(70, when); o.frequency.exponentialRampToValueAtTime(38, when + 0.18);
+        g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(a, when + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.3);
+        o.connect(g); g.connect(out); o.start(when); o.stop(when + 0.35);
+      };
+      const beat = () => { const n = ac.currentTime + 0.05; thump(n, 0.09); thump(n + 0.26, 0.06); };
+      timers.push(setTimeout(() => { beat(); timers.push(setInterval(beat, 1150)); }, 2500));
+      // 4. a whisper of radio static, with a crackle now and then
+      const stat = ac.createBufferSource(); stat.buffer = noiseBuffer(ac, 3); stat.loop = true;
+      const sHp = ac.createBiquadFilter(); sHp.type = "bandpass"; sHp.frequency.value = 2600; sHp.Q.value = 1.4;
+      const sG = ac.createGain(); sG.gain.value = 0.0035;
+      stat.connect(sHp); sHp.connect(sG); sG.connect(out); stat.start(); nodes.push(stat);
+      timers.push(setInterval(() => { if (Math.random() < 0.35) { const n = ac.currentTime;
+        sG.gain.setValueAtTime(0.02, n); sG.gain.setTargetAtTime(0.0035, n + 0.05, 0.08); } }, 1300));
+      // 5. the swell: a glassy chord rising for ~16 s, then cut to silence
+      const swell = () => {
+        const n = ac.currentTime, g = ac.createGain(), lp = ac.createBiquadFilter();
+        lp.type = "lowpass"; lp.frequency.setValueAtTime(600, n); lp.frequency.exponentialRampToValueAtTime(5000, n + 16);
+        g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(0.035, n + 16); g.gain.setValueAtTime(0.0001, n + 16.08);
+        lp.connect(g); g.connect(out);
+        [587.33, 880, 1318.5, 1760].forEach((f, i) => { const o = ac.createOscillator(); o.type = i % 2 ? "sine" : "triangle";
+          o.frequency.value = f; o.detune.value = (i - 1.5) * 4; o.connect(lp); o.start(n); o.stop(n + 16.2); });
+      };
+      timers.push(setTimeout(() => { swell(); timers.push(setInterval(swell, 30000)); }, 6000));
+      moonFx = { out, nodes, timers };
+    }
+    function stopMoon() {
+      if (!moonFx) return;
+      const ac = audio.ac, t = ac.currentTime, fx = moonFx; moonFx = null;
+      fx.timers.forEach(id => { clearInterval(id); clearTimeout(id); });
+      fx.out.gain.cancelScheduledValues(t); fx.out.gain.setTargetAtTime(0, t, 0.4);
+      setTimeout(() => { fx.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); fx.out.disconnect(); }, 2500);
+      if (helmet) {                                         // the music comes back, slowly
+        helmet.lp.frequency.cancelScheduledValues(t); helmet.lp.frequency.setTargetAtTime(20000, t, 0.8);
+        helmet.duck.gain.cancelScheduledValues(t); helmet.duck.gain.setTargetAtTime(1, t, 0.7);
+      }
+    }
+    (function moonLoop() {
+      const want = typeof soundOn !== "undefined" && soundOn && audio && svg.classed("zoomed") && focusK === moonK;
+      if (want && !moonFx) startMoon();
+      else if (!want && moonFx) stopMoon();
+      requestAnimationFrame(moonLoop);
+    })();
+
     function layerHover(event) {                          // lights up the layer under the mouse; true if there is one
       if (groupK >= 0 || svg.classed("zoomed")) { setLit(null); return false; }
       const kids = [...svg.node().children].reverse();    // top-most first
