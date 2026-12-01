@@ -177,6 +177,10 @@
     #message { bottom: 17%; }                                 /* keep the caption clear of the describe bar */
     #map.grouped .piece, #map.grouped .piece-added, #map.grouped .piece-whale { opacity: 0.12; pointer-events: none; }
     .piece-added, .piece-whale { transition: opacity 0.6s; }
+    /* every layer reacts when you hover it, like paper lifting off the page */
+    #map .piece-added image { transform-box: fill-box; transform-origin: center; transition: transform .25s; }
+    #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
+    #map .piece-added.hl, #map .piece-whale.hl, #map .stairs.hl { filter: drop-shadow(4px 10px 10px rgba(0,0,0,.55)) brightness(1.08); }
     body > button[style*="bottom:14px"] { display: none !important; }   /* the "Edit collage" button: edit on the main page */
     #map.grouped ~ #dreambar, body.grouped #dreambar, body.grouped #message { display: none; }
     #fs { position: fixed; top: 16px; right: 20px; background: none; border: 0; cursor: pointer; padding: 6px; z-index: 20; }
@@ -1736,7 +1740,7 @@
     // hover: find the nearest star (quadtree), show the start of its dream
     svg.on("mousemove.sky", function (event) {
       if (groupK >= 0) { groupHover(event); return; }
-      const overPiece = event.target.closest && event.target.closest(".piece");
+      const overPiece = (event.target.closest && event.target.closest(".piece")) || layerHover(event);   // TEST: any layer counts
       if (svg.classed("zoomed") && focusTree) {               // inside a constellation
         lens = null;
         const [zx, zy] = d3.pointer(event, svg.node());
@@ -1841,6 +1845,7 @@
 
     function selectWorld(gi) {
       if (svg.classed("zoomed")) closeWorld();
+      if (typeof setLit === "function") setLit(null);
       groupK = gi; groupSub = null; hovered = -1; lens = null;
       d3.select("#note").style("display", "none");
       d3.select("#pageWrap").style("display", "none");
@@ -1951,6 +1956,62 @@
         placeNote();
       });
     }
+
+    // ---------- TEST: every layer highlights on hover ----------
+    // Named pieces already lift (their own hover). Added images, the whale and the stairs get the same
+    // feeling here; we test the actual pixels (not the image box), so only the drawn part reacts.
+    const hoverLayers = new Map();   // group -> [{ img, alpha }]
+    function readPixels(img, rec) {
+      const href = img.getAttribute("href"); if (!href) return;
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const k = Math.min(1, 200 / Math.max(im.width, im.height));
+          const w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
+          const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+          const cx = c.getContext("2d"); cx.drawImage(im, 0, 0, w, h);
+          rec.alpha = { a: cx.getImageData(0, 0, w, h).data, w, h };
+        } catch (e) {}
+      };
+      im.src = href;
+    }
+    function collectLayers() {
+      svg.node().querySelectorAll(":scope > g.piece-added, :scope > g.piece-whale, :scope > g.stairs").forEach(g => {
+        const recs = [...g.querySelectorAll("image")].map(img => ({ img, alpha: null }));
+        recs.forEach(r => readPixels(r.img, r));
+        hoverLayers.set(g, recs);
+      });
+    }
+    addEventListener("load", () => setTimeout(collectLayers, 300));
+    function solidAt(rec, cx, cy) {                       // is this image painted under the mouse?
+      const img = rec.img;
+      if (!rec.alpha || getComputedStyle(img).display === "none") return false;
+      const p = new DOMPoint(cx, cy).matrixTransform(img.getScreenCTM().inverse());
+      const x = +img.getAttribute("x"), y = +img.getAttribute("y"), w = +img.getAttribute("width"), h = +img.getAttribute("height");
+      const u = (p.x - x) / w, v = (p.y - y) / h;
+      if (u < 0 || v < 0 || u >= 1 || v >= 1) return false;
+      const A = rec.alpha;
+      return A.a[(Math.floor(v * A.h) * A.w + Math.floor(u * A.w)) * 4 + 3] > 40;
+    }
+    function hitPiece(g, cx, cy) {                        // a named piece: use its own hit shape
+      const path = g.querySelector(":scope path, :scope > g.edit > path");
+      if (!path || !path.isPointInFill) return false;
+      const p = new DOMPoint(cx, cy).matrixTransform(path.getScreenCTM().inverse());
+      return path.isPointInFill(p);
+    }
+    let lit = null;
+    function setLit(g) { if (lit === g) return; if (lit) lit.classList.remove("hl"); lit = g; if (g) g.classList.add("hl"); }
+    function layerHover(event) {                          // lights up the layer under the mouse; true if there is one
+      if (groupK >= 0 || svg.classed("zoomed")) { setLit(null); return false; }
+      const kids = [...svg.node().children].reverse();    // top-most first
+      for (const g of kids) {
+        if (g.classList && g.classList.contains("piece")) { if (hitPiece(g, event.clientX, event.clientY)) { setLit(null); return false; } continue; }
+        const recs = hoverLayers.get(g);
+        if (recs && recs.some(r => solidAt(r, event.clientX, event.clientY))) { setLit(g); return !g.classList.contains("stairs"); }
+      }
+      setLit(null); return false;
+    }
+    svg.on("mouseleave.layers", () => setLit(null));
 
     document.addEventListener("keydown", e => {
       if (e.target.tagName === "INPUT") return;
