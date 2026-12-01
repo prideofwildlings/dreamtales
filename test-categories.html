@@ -1513,7 +1513,7 @@
 
     // the magnifying lens (from the NAVIGATION sketch): a round paper-rimmed lens follows
     // the cursor over the open sky and enlarges the tiny dream stars under it
-    const LENS_R = 95;          // lens radius, in screen pixels
+    const LENS_R = 60;          // lens radius, in screen pixels (TEST: smaller, was 95)
     const MAG = 3.5;            // how much it magnifies
     let lens = null;            // [x, y] of the lens on screen, or null when hidden
 
@@ -1545,7 +1545,7 @@
       // the stars under the lens, as sparkles
       const [qx, qy] = [(cx - (m.e - box.left)) / m.a, (cy - (m.f - box.top)) / m.d];   // lens centre on the collage
       const reach = LENS_R / a + 2;
-      const path = new Path2D(), bright = new Path2D();
+      const path = new Path2D(), bright = new Path2D(), faint = new Path2D();
       tree.visit((node, x0, y0, x1, y1) => {
         if (!node.length) {
           do {
@@ -1553,12 +1553,14 @@
             if ((sx[i] - qx) ** 2 + (sy[i] - qy) ** 2 < reach * reach) {
               const tw = 0.6 + 0.4 * Math.sin(t * ss[i] + sp[i]);
               const k = (0.5 + sr[i] * 0.55) * (0.8 + 0.2 * tw);
-              sparkle(sa[i] > 0.8 || i === hovered ? bright : path, sx[i], sy[i], i === hovered ? k * 2.2 : k);
+              if (groupK >= 0 && !inF(i) && i !== hovered) faint.rect(sx[i] - k * 0.3, sy[i] - k * 0.3, k * 0.6, k * 0.6);   // other worlds: faint
+              else sparkle(sa[i] > 0.8 || i === hovered || groupK >= 0 ? bright : path, sx[i], sy[i], i === hovered ? k * 2.2 : k);
             }
           } while ((node = node.next));
         }
         return x0 > qx + reach || x1 < qx - reach || y0 > qy + reach || y1 < qy - reach;
       });
+      ctx.fillStyle = "rgba(255, 246, 220, 0.18)"; ctx.fill(faint);
       ctx.fillStyle = "rgba(255, 246, 220, 0.85)"; ctx.fill(path);
       ctx.fillStyle = "#fff3c4"; ctx.fill(bright);
       if (hovered >= 0) {
@@ -1834,7 +1836,7 @@
       cats.selectAll("button").classed("on", (d, k) => k === gi);
       svg.classed("grouped", gi >= 0);
       d3.select("body").classed("grouped", gi >= 0);
-      veil.transition().duration(600).attr("opacity", gi >= 0 ? 0.45 : 0);
+      veil.transition().duration(600).attr("opacity", gi >= 0 ? 0.3 : 0);
       const subs = d3.select("#subs").html("");
       if (gi >= 0) {
         const g = worldGroups[gi];
@@ -1899,25 +1901,33 @@
       });
     });
 
+    // the dream note sits to the right of the lens, or to its left when there's no room
+    let notePx = 0, notePy = 0;
+    function placeNote() {
+      noteEl.style.left = "0px";                            // measure it at full width (near the edge it gets squeezed)
+      const gap = LENS_R + 16, w = noteEl.offsetWidth, h = noteEl.offsetHeight;
+      let l = notePx + gap;
+      if (l + w > stageEl.clientWidth - 10) l = notePx - gap - w;
+      noteEl.style.left = Math.max(10, l) + "px";
+      noteEl.style.top = Math.max(10, Math.min(stageEl.clientHeight - h - 10, notePy - 40)) + "px";
+    }
     function groupHover(event) {
-      lens = null;
+      lens = d3.pointer(event, canvas);                    // the magnifying lens works inside a world too
+      svg.style("cursor", "none");
       const [zx, zy] = d3.pointer(event, svg.node());
       const zm = svg.node().getScreenCTM();
-      const f = groupTree ? groupTree.find(zx, zy, 10 / zm.a) : undefined;
+      const f = groupTree ? groupTree.find(zx, zy, 9 / (zm.a * MAG)) : undefined;   // the world's star under the lens centre
       const i = f === undefined ? -1 : f;
-      svg.style("cursor", i >= 0 ? "pointer" : null);
-      const [px, py] = d3.pointer(event, document.getElementById("stage"));
-      if (i === hovered) {
-        if (i >= 0) d3.select("#note").style("left", (px + 18) + "px").style("top", (py + 18) + "px");
-        return;
-      }
+      [notePx, notePy] = d3.pointer(event, stageEl);
+      if (i === hovered) { if (i >= 0) placeNote(); return; }
       hovered = i;
-      if (i < 0 || i === groupList[groupCur]) { d3.select("#note").style("display", "none"); return; }   // the card already shows it
-      d3.select("#note").style("display", "block").style("left", (px + 18) + "px").style("top", (py + 18) + "px")
-        .html(`<div class="id">${subLabel(st[i])}</div>…`);
+      if (i < 0 || i === groupList[groupCur]) { noteEl.style.display = "none"; return; }   // the card already shows it
+      d3.select("#note").style("display", "block").html(`<div class="id">${subLabel(st[i])}</div>…`);
+      placeNote();
       getDream(i).then(d => {
         if (hovered !== i) return;
         d3.select("#note").html(`<div class="id">${subLabel(st[i])} · ${escapeHTML(d[1])}</div>${escapeHTML(shorten(d[0], 140))}`);
+        placeNote();
       });
     }
 
@@ -1935,7 +1945,10 @@
     new MutationObserver(() => {
       if (noteEl.style.display === "none") return;
       const sw = stageEl.clientWidth, sh = stageEl.clientHeight;
-      if (noteEl.offsetLeft + noteEl.offsetWidth > sw - 10) noteEl.style.left = Math.max(10, sw - noteEl.offsetWidth - 10) + "px";
+      if (noteEl.offsetLeft + noteEl.offsetWidth > sw - 10) {     // no room on the right: jump to the left of the lens / cursor
+        const gap = lens ? 2 * (LENS_R + 16) : 36;
+        noteEl.style.left = Math.max(10, noteEl.offsetLeft - noteEl.offsetWidth - gap) + "px";
+      }
       if (noteEl.offsetTop + noteEl.offsetHeight > sh - 10) noteEl.style.top = Math.max(10, sh - noteEl.offsetHeight - 10) + "px";
     }).observe(noteEl, { attributes: true, attributeFilter: ["style"], childList: true, subtree: true });
 
