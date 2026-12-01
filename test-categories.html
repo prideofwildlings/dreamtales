@@ -197,6 +197,12 @@
     #message .h { font-size: 20px; color: #f4eedc; }
     /* dance party (inside Music & dance): the UFO lights and the hanging star pulse with the music */
     .party-ufo, .party-star { transition: filter .45s ease-out; }
+    /* while a piece is open, the rest goes darker (not see-through) and holds still */
+    #map .piece, #map .piece-added, #map .piece-whale, #map g.stairs image { transition: opacity .6s, filter .6s; }
+    #map.zoomed .piece:not(.active) { opacity: 1 !important; filter: brightness(.3) saturate(.6); }
+    #map.zoomed .piece-added:not(.party-keep), #map.zoomed .piece-whale { filter: brightness(.3) saturate(.6); }
+    #map.zoomed g.stairs image { filter: brightness(.35) saturate(.6); }
+    #map.zoomed.party g.stairs image[href^="rabbit"] { filter: none; }
     .party-ufo.beat { filter: brightness(1.45) saturate(1.5) drop-shadow(0 0 9px rgba(120,255,170,.95)); transition: filter .06s; }
     .party-ufo.beat.alt { filter: brightness(1.45) saturate(1.6) hue-rotate(110deg) drop-shadow(0 0 9px rgba(160,140,255,.95)); }
     .party-star { filter: brightness(.8); }
@@ -488,7 +494,7 @@
 
     function scheduleRocketPass() {
       const wait = PASS_EVERY[0] + Math.random() * (PASS_EVERY[1] - PASS_EVERY[0]);
-      setTimeout(rocketPass, wait * 1000);
+      setTimeout(() => svg.classed("zoomed") ? scheduleRocketPass() : rocketPass(), wait * 1000);
     }
 
     function rocketPass() {
@@ -604,6 +610,12 @@
     }
 
     let openNode = null;     // the piece that is open
+    // TEST: while a piece is open, every other piece's animation holds still
+    function frozenFor(name) {
+      if (!svg.classed("zoomed")) return false;
+      const d = openNode && d3.select(openNode).datum();
+      return !d || d.name !== name;
+    }
     let openNext = null;     // what it sat in front of, to put it back
 
     function openWorld(event, d) {
@@ -854,7 +866,7 @@
     const flameBase = `translate(${mouth[0]}, ${mouth[1]})`;
     let step = -1;                 // -1 = resting
     let restLeft = 8 * 3;          // frames left until the next breath (first one after 3 seconds)
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("dragon")) return;   // TEST: frozen while another piece is open
       if (step < 0) {                                       // resting: count down, then breathe
         restLeft--;
         if (restLeft > 0) return;
@@ -903,7 +915,7 @@
     const whaleSeq = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, -1];
     let whaleStep = -1;            // -1 = resting
     let whaleRest = 8 * 6;         // frames left until the next dive (first one after 6 seconds)
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("whale")) return;   // TEST: frozen while another piece is open
       if (whaleStep < 0) {                                    // resting: count down, then dive
         whaleRest--;
         if (whaleRest > 0) return;
@@ -971,12 +983,12 @@
           .attr("transform", `translate(${x}, ${y}) scale(${left ? -k : k}, ${k})`);
         img.attr("href", p.src).attr("x", -p.fx).attr("y", -p.fy).attr("width", p.w).attr("height", p.h);
       };
-      hop.img = img;
+      hop.img = img; hop.g = g;
       return hop;
     }
     Object.values(POSE).forEach(p => { new Image().src = p.src; });   // load early, no flicker
     const rabbits = [makeRabbit(0), makeRabbit(Math.floor(hopFrames.length / 2))];   // the second one is half a climb behind
-    setInterval(() => { if (!window.danceParty) rabbits.forEach(hop => hop()); }, 1000 / 4);   // TEST: they stop climbing during the dance party
+    setInterval(() => { if (!svg.classed("zoomed")) rabbits.forEach(hop => hop()); }, 1000 / 4);   // TEST: they stop climbing during the dance party
 
 
     // ---------- 12. THE DANCERS: a simple flip dance ----------
@@ -986,7 +998,7 @@
     const dcx = dd.x + dd.w / 2;                                   // flip around their centre
     const beat = [1, 1, -1, -1, 1, -1, 1, 1];                      // a little rhythm, not a metronome
     let danceStep = 0;
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("friendship")) return;   // TEST: frozen while another piece is open
       const s = beat[danceStep++ % beat.length];
       const tilt = s * 3;
       dancers.attr("transform", `translate(${dcx},0) scale(${s},1) translate(${-dcx},0) rotate(${tilt},${dcx},${dd.y + dd.h / 2})`);
@@ -1010,7 +1022,7 @@
     const DIRS = [1, -1, 1];
     let CHEST = CHESTS[0], DIR = DIRS[0];
     let coupleStep = 0;
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("couple")) return;   // TEST: frozen while another piece is open
       const n = DANCE[coupleStep++ % DANCE.length];
       danceFrames.forEach((img, i) => img.style("display", i === n ? null : "none"));
       CHEST = CHESTS[n]; DIR = DIRS[n];
@@ -1049,7 +1061,7 @@
       [1.8,30,1.2,0],[.8,8,1,0],[.3,0,1,0],
       [.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0]];
     let heartStep = 0;
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("couple")) return;   // TEST: frozen while another piece is open
       const showHeart = coupleHover || couplePiece.classed("active");
       heartG.style("display", showHeart ? null : "none");
       if (!showHeart) { heartStep = 0; coupleImg.attr("transform", null); return; }   // starts again from the first beat
@@ -1182,7 +1194,7 @@
       .attr("x", sleepD.x).attr("y", sleepD.y).attr("width", sleepD.w).attr("height", sleepD.h)
       .attr("filter", "url(#lift)").style("pointer-events", "none");
     const sleepStart = performance.now();
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("sleeper")) return;   // TEST: frozen while another piece is open
       const t = (performance.now() - sleepStart) / 1000;
       const bob = Math.sin(t * 0.5) * 2.4;                  // slow float up and down
       const rock = Math.sin(t * 0.35 + 1) * 0.9;             // a gentle rocking
@@ -1239,7 +1251,7 @@
     let crackleStep = 0;
     let bigStep = 0;
     let big = false;                                             // true while the mouse is on the sparkler
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("star")) return;   // TEST: frozen while another piece is open
       if (big) showSpark(bigStep++ % 2 === 0 ? 4 : 5);           // BIG: 4 and 5 take turns
       else showSpark(CRACKLE[crackleStep++ % CRACKLE.length]);   // otherwise it just crackles
     }, 1000 / SPARK_FPS);
@@ -1282,7 +1294,7 @@
     });
     svg.on("mouseleave.eye", () => { target = [0, 0]; });
 
-    setInterval(() => {
+    setInterval(() => { if (frozenFor("eye")) return;   // TEST: frozen while another piece is open
       look = [look[0] + (target[0] - look[0]) * 0.6, look[1] + (target[1] - look[1]) * 0.6];
       const x = EYE[0] + look[0], y = EYE[1] + look[1];
       pupil.attr("x", (x - 13).toFixed(1)).attr("y", (y - 13).toFixed(1));
@@ -2059,8 +2071,20 @@
     function setParty(on) {
       if (on === window.danceParty) return;
       window.danceParty = on;
+      svg.classed("party", on);
+      if (on) {                                           // put both rabbits on the stairs, in view
+        const spots = hopFrames.filter(f => f && f[0] === "crouch" && f[5] === 1);
+        rabbits.forEach((r, j) => {
+          const f = spots[Math.floor(spots.length * (j ? 0.62 : 0.2))]; if (!f) return;   // one low, one higher up
+          const [, x, y, left, k] = f;
+          r.frame = f;
+          r.g.style("display", null).style("opacity", 0.85).attr("transform", `translate(${x}, ${y}) scale(${left ? -k : k}, ${k})`);
+        });
+      }
       ["ffe79efd2a8a4d653cfea0ddf5596d30.png", "20a12e58c2c54c6da05412c8d1407684.png"].forEach((n, i) => {
-        const el = findImg(n); if (el) el.classList.toggle(i ? "party-star" : "party-ufo", on);
+        const el = findImg(n); if (!el) return;
+        el.classList.toggle(i ? "party-star" : "party-ufo", on);
+        const grp = el.closest(".piece-added"); if (grp) grp.classList.toggle("party-keep", on);
       });
     }
     (function partyLoop(now) {
