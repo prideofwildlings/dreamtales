@@ -177,11 +177,24 @@
     #message { bottom: 17%; }                                 /* keep the caption clear of the describe bar */
     #map.grouped .piece, #map.grouped .piece-added, #map.grouped .piece-whale { opacity: 0.12; pointer-events: none; }
     .piece-added, .piece-whale { transition: opacity 0.6s; }
-    /* inside a category: every other layer fades, and a soft vignette darkens the edges */
+    /* inside a category: every other layer fades */
     #map.zoomed .piece-added, #map.zoomed .piece-whale { opacity: 0.18; pointer-events: none; }
-    #vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease;
-                background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(6,5,18,0) 35%, rgba(6,5,18,.55) 75%, rgba(6,5,18,.85) 100%); }
-    #vignette.on { opacity: 1; }
+
+    /* calm, Apple-like controls: round frosted-glass icons, no paper tags */
+    #back, #sound { width: 38px; height: 38px; padding: 0; border-radius: 50%; transform: none;
+                    text-align: center; font: 17px/36px -apple-system, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+                    color: rgba(255,255,255,.9); background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+                    -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+                    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 18px rgba(0,0,0,.25); transition: background .2s, color .2s; }
+    #back { display: none; }
+    #back:hover, #sound:hover { background: rgba(255,255,255,.22); }
+    #sound { color: rgba(255,255,255,.45); }
+    #sound.on { color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 14px rgba(255,240,200,.35), 0 6px 18px rgba(0,0,0,.25); }
+    .zoomed .piece .tag { opacity: 0 !important; }          /* no name tag on the open piece: the title says it */
+    #message { font: 13px/1.5 -apple-system, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; font-style: normal;
+               color: rgba(255,255,255,.55); letter-spacing: .01em; text-shadow: 0 1px 8px rgba(0,0,0,.6); text-align: center; }
+    #message .t { display: block; font-size: 24px; font-weight: 500; color: rgba(255,255,255,.92); letter-spacing: -.01em; margin-bottom: 4px; }
+    #message .s { display: block; }
     /* every layer reacts when you hover it, like paper lifting off the page */
     #map .piece-added image { transform-box: fill-box; transform-origin: center; transition: transform .25s; }
     #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
@@ -237,8 +250,8 @@
 
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
-    <button id="sound" type="button">&#9835; sound off</button>
-    <button id="back">&larr; back to the collage</button>
+    <button id="sound" type="button" title="Sound off">&#9835;</button>
+    <button id="back" title="Back to the collage">&larr;</button>
     <div id="note"></div>
     <div id="card"><div class="id" id="cardId"></div><div id="cardText"></div>
       <div class="row"><span></span>
@@ -1055,7 +1068,7 @@
         audio.ac.resume();
         audio.out.gain.setTargetAtTime(soundOn ? 0.9 : 0, audio.ac.currentTime, 0.6);
       }
-      d3.select("#sound").html(soundOn ? "&#9835; sound on" : "&#9835; sound off");
+      d3.select("#sound").html("&#9835;").classed("on", soundOn).attr("title", soundOn ? "Sound on" : "Sound off");   // TEST: icon only
     });
 
     // a star sound when a new dream star is found under the cursor
@@ -1720,7 +1733,7 @@
         focusLines.push([best[1], best[2]]); inTree.push(best[2]); rest.splice(best[3], 1);
       }
       const n = idx.length;
-      d3.select("#message").text(`${themes[focusK].label} · ${n.toLocaleString()} of ${N.toLocaleString()} dreams (${(100 * n / N).toFixed(1)}%) · each star is one dream`);
+      d3.select("#message").html(`<span class="t">${escapeHTML(themes[focusK].label)}</span><span class="s">${n.toLocaleString()} of ${N.toLocaleString()} dreams · ${(100 * n / N).toFixed(1)}% · each star is one dream</span>`);
       // the view: around the piece and all its stars, same shape as the collage
       const xs = idx.map(i => sx[i]).concat([piece.x, piece.x + piece.w]);
       const ys = idx.map(i => sy[i]).concat([piece.y, piece.y + piece.h]);
@@ -2006,11 +2019,6 @@
     }
     let lit = null;
     function setLit(g) { if (lit === g) return; if (lit) lit.classList.remove("hl"); lit = g; if (g) g.classList.add("hl"); }
-    const vignette = document.createElement("div");
-    vignette.id = "vignette";
-    svg.node().after(vignette);                           // above the collage, below the buttons and cards
-    new MutationObserver(() => vignette.classList.toggle("on", svg.classed("zoomed") || svg.classed("grouped")))
-      .observe(svg.node(), { attributes: true, attributeFilter: ["class"] });
 
     function layerHover(event) {                          // lights up the layer under the mouse; true if there is one
       if (groupK >= 0 || svg.classed("zoomed")) { setLit(null); return false; }
