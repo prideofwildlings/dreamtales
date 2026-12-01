@@ -175,7 +175,9 @@
     #stage.flying { position: fixed; z-index: 30; }            /* fullscreen: the picture flies out to the edges */
     body.full #stage { box-shadow: none; }
     #message { bottom: 17%; }                                 /* keep the caption clear of the describe bar */
-    #map.grouped .piece { opacity: 0.12; pointer-events: none; }
+    #map.grouped .piece, #map.grouped .piece-added, #map.grouped .piece-whale { opacity: 0.12; pointer-events: none; }
+    .piece-added, .piece-whale { transition: opacity 0.6s; }
+    body > button[style*="bottom:14px"] { display: none !important; }   /* the "Edit collage" button: edit on the main page */
     #map.grouped ~ #dreambar, body.grouped #dreambar, body.grouped #message { display: none; }
     #fs { position: fixed; top: 16px; right: 20px; background: none; border: 0; cursor: pointer; padding: 6px; z-index: 20; }
     body.full #fs { top: auto; bottom: 14px; right: 16px; z-index: 40; }
@@ -1985,6 +1987,13 @@
     addEventListener("resize", () => { if (document.fullscreenElement) placeAt(screenBox()); });   // keeps it edge to edge
   </script>
 
-  <!-- collage editor left out of this test page -->
+  <script>
+    // TEST: the editor script below places the new layers (added images, moved pieces, the whale);
+    // editing itself happens on the main page, so its E shortcut is switched off here
+    window.addEventListener("keydown", e => {
+      if ((e.key === "e" || e.key === "E") && !/INPUT|TEXTAREA/.test(e.target.tagName)) e.stopImmediatePropagation();
+    }, true);
+  </script>
+  <script src="collage-editor.js"></script>
 </body>
 </html>
