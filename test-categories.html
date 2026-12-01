@@ -202,7 +202,6 @@
     #map.zoomed .piece:not(.active) { opacity: 1 !important; filter: brightness(.3) saturate(.6); }
     #map.zoomed .piece-added:not(.party-keep), #map.zoomed .piece-whale { filter: brightness(.3) saturate(.6); }
     #map.zoomed g.stairs image { filter: brightness(.35) saturate(.6); }
-    #map.zoomed.party g.stairs image[href^="rabbit"] { filter: none; }
     .party-ufo.beat { filter: brightness(1.45) saturate(1.5) drop-shadow(0 0 9px rgba(120,255,170,.95)); transition: filter .06s; }
     .party-ufo.beat.alt { filter: brightness(1.45) saturate(1.6) hue-rotate(110deg) drop-shadow(0 0 9px rgba(160,140,255,.95)); }
     .party-star { filter: brightness(.8); }
@@ -2059,8 +2058,8 @@
 
     // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
     // Listens to the music (an analyser on the sound output) and finds its beats; with the sound off
-    // it keeps a gentle steady beat. On each beat: the rabbits switch pose (crouch <-> leap) where
-    // they stand, the UFO lights flash (green / violet), and the hanging star shines, then dims.
+    // it keeps a gentle steady beat. On each beat:
+    // the UFO lights flash (green / violet) and the hanging star shines, then dims. (The rabbits just stop.)
     const danceK = themes.findIndex(t => t.id === "dance");
     const findImg = name => document.querySelector(`image[href$="${name}"]`);
     let analyser = null, wave = null, level = 0, lastBeat = 0, beatN = 0;
@@ -2070,25 +2069,11 @@
       const ufo = findImg("ffe79efd2a8a4d653cfea0ddf5596d30.png"), star = findImg("20a12e58c2c54c6da05412c8d1407684.png");
       [ufo, star].forEach(el => { if (!el) return; el.classList.add("beat"); setTimeout(() => el.classList.remove("beat"), 140); });
       if (ufo) ufo.classList.toggle("alt", beatN % 2 === 0);
-      rabbits.forEach(r => {                              // same spot, other pose: the feet stay put
-        const f = r.frame; if (!f) return;
-        const p = POSE[beatN % 2 ? "leap" : "crouch"];
-        r.img.attr("href", p.src).attr("x", -p.fx).attr("y", -p.fy).attr("width", p.w).attr("height", p.h);
-      });
     }
     function setParty(on) {
       if (on === window.danceParty) return;
       window.danceParty = on;
       svg.classed("party", on);
-      if (on) {                                           // put both rabbits on the stairs, in view
-        const spots = hopFrames.filter(f => f && f[0] === "crouch" && f[5] === 1);
-        rabbits.forEach((r, j) => {
-          const f = spots[Math.floor(spots.length * (j ? 0.62 : 0.2))]; if (!f) return;   // one low, one higher up
-          const [, x, y, left, k] = f;
-          r.frame = f;
-          r.g.style("display", null).style("opacity", 0.85).attr("transform", `translate(${x}, ${y}) scale(${left ? -k : k}, ${k})`);
-        });
-      }
       ["ffe79efd2a8a4d653cfea0ddf5596d30.png", "20a12e58c2c54c6da05412c8d1407684.png"].forEach((n, i) => {
         const el = findImg(n); if (!el) return;
         el.classList.toggle(i ? "party-star" : "party-ufo", on);
