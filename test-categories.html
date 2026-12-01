@@ -177,6 +177,11 @@
     #message { bottom: 17%; }                                 /* keep the caption clear of the describe bar */
     #map.grouped .piece, #map.grouped .piece-added, #map.grouped .piece-whale { opacity: 0.12; pointer-events: none; }
     .piece-added, .piece-whale { transition: opacity 0.6s; }
+    /* inside a category: every other layer fades, and a soft vignette darkens the edges */
+    #map.zoomed .piece-added, #map.zoomed .piece-whale { opacity: 0.18; pointer-events: none; }
+    #vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease;
+                background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(6,5,18,0) 35%, rgba(6,5,18,.55) 75%, rgba(6,5,18,.85) 100%); }
+    #vignette.on { opacity: 1; }
     /* every layer reacts when you hover it, like paper lifting off the page */
     #map .piece-added image { transform-box: fill-box; transform-origin: center; transition: transform .25s; }
     #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
@@ -2001,6 +2006,12 @@
     }
     let lit = null;
     function setLit(g) { if (lit === g) return; if (lit) lit.classList.remove("hl"); lit = g; if (g) g.classList.add("hl"); }
+    const vignette = document.createElement("div");
+    vignette.id = "vignette";
+    svg.node().after(vignette);                           // above the collage, below the buttons and cards
+    new MutationObserver(() => vignette.classList.toggle("on", svg.classed("zoomed") || svg.classed("grouped")))
+      .observe(svg.node(), { attributes: true, attributeFilter: ["class"] });
+
     function layerHover(event) {                          // lights up the layer under the mouse; true if there is one
       if (groupK >= 0 || svg.classed("zoomed")) { setLit(null); return false; }
       const kids = [...svg.node().children].reverse();    // top-most first
