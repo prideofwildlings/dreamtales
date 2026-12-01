@@ -1618,13 +1618,21 @@
 
       // the focused constellation: lines + bright sparkles
       if (anyF()) {
-        const sp2 = new Path2D();
-        for (let i = 0; i < N; i++) {
-          if (!inF(i)) continue;
-          const k = (1.5 + sr[i] * 0.7) * (0.8 + 0.2 * Math.sin(t * ss[i] + sp[i])) * (i === hovered ? 2.2 : 1);
-          sparkle(sp2, sx[i], sy[i], k);
+        // TEST: sparkle shapes are slow to build in bulk (13,000 took >1 s a frame),
+        // so only the ~150 biggest stars + the hovered one sparkle; the rest are warm dots
+        if (groupK < 0 && sparkFor !== focusK) {
+          sparkFor = focusK;
+          sparkSet = new Set(d3.range(N).filter(i => st[i] === focusK).sort((a, b) => sr[b] - sr[a]).slice(0, 150));
         }
-        ctx.fillStyle = "#fff3c4"; ctx.fill(sp2);
+        const sp2 = new Path2D(), dots = new Path2D();
+        const one = i => {
+          const k = (1.5 + sr[i] * 0.7) * (0.8 + 0.2 * Math.sin(t * ss[i] + sp[i])) * (i === hovered ? 2.2 : 1);
+          if (i === hovered || sparkSet.has(i)) sparkle(sp2, sx[i], sy[i], k);
+          else dots.rect(sx[i] - k * 0.3, sy[i] - k * 0.3, k * 0.6, k * 0.6);
+        };
+        if (groupK >= 0) for (const i of groupList) one(i);
+        else for (let i = 0; i < N; i++) if (st[i] === focusK) one(i);
+        ctx.fillStyle = "#fff3c4"; ctx.fill(dots); ctx.fill(sp2);
       }
 
       // glow on the rare (brighter) stars + the hovered one
@@ -1660,6 +1668,7 @@
     let focusK = -1, focusTree = null, focusLines = [];
     // TEST: a "world" = a group of constellations
     let groupK = -1, groupSet = null, groupSub = null, groupList = [], groupCur = -1, groupTree = null;
+    let sparkSet = new Set(), sparkFor = -2;          // which stars get the (slow) sparkle shape
     function inF(i) {
       if (focusK >= 0) return st[i] === focusK;
       if (groupK >= 0) return groupSet.has(st[i]) && (groupSub === null || st[i] === groupSub);
@@ -1764,7 +1773,7 @@
 
     // click: the whole dream on a torn book page
     svg.on("click.sky", function (event) {
-      if (groupK >= 0) { if (hovered >= 0) { groupCur = groupList.indexOf(hovered); showCard(); } return; }
+      if (groupK >= 0) { if (hovered >= 0) { groupCur = groupList.indexOf(hovered); showCard(); d3.select("#note").style("display", "none"); } return; }
       if (hovered < 0) return;
       const i = hovered;
       getDream(i).then(d => {
@@ -1853,6 +1862,7 @@
       if (groupK >= 0) for (let i = 0; i < N; i++) if (inF(i)) groupList.push(i);
       groupList.sort((a, b) => sx[a] - sx[b]);                 // ← → walks left to right across the sky
       groupTree = d3.quadtree().x(i => sx[i]).y(i => sy[i]).addAll(groupList);
+      sparkSet = new Set(groupList.slice().sort((x, y) => sr[y] - sr[x]).slice(0, 150)); sparkFor = -2;
       groupCur = groupList.length ? Math.floor(Math.random() * groupList.length) : -1;
       showCard();
     }
@@ -1902,7 +1912,7 @@
         return;
       }
       hovered = i;
-      if (i < 0) { d3.select("#note").style("display", "none"); return; }
+      if (i < 0 || i === groupList[groupCur]) { d3.select("#note").style("display", "none"); return; }   // the card already shows it
       d3.select("#note").style("display", "block").style("left", (px + 18) + "px").style("top", (py + 18) + "px")
         .html(`<div class="id">${subLabel(st[i])}</div>…`);
       getDream(i).then(d => {
