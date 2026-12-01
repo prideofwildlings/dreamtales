@@ -1809,7 +1809,7 @@
       g.count = 0;
     });
     for (let i = 0; i < N; i++) worldGroups.forEach(g => { if (g.ks.includes(st[i])) g.count++; });
-    const subLabel = k => k < 0 ? "Everyday (no keyword)" : themes[k].label;
+    const subLabel = k => k < 0 ? "Not sorted" : themes[k].label;
 
     const cats = d3.select("#cats");
     worldGroups.forEach((g, gi) => {
