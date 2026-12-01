@@ -170,24 +170,34 @@
 
     /* ===== TEST: white space + worlds ===== */
     html, body { background: #efece6; }
-    #stage { width: min(84vw, calc(76vh * 1440 / 900)); height: auto; aspect-ratio: 1440 / 900;
-             box-shadow: 0 8px 30px rgba(0,0,0,.22); overflow: hidden; }
-    body.full #stage { width: min(96vw, calc(84vh * 1440 / 900)); }
+    #slot { width: min(84vw, calc(76vh * 1440 / 900)); aspect-ratio: 1440 / 900; position: relative; flex: none; }
+    #stage { width: 100%; height: 100%; box-shadow: 0 8px 30px rgba(0,0,0,.22); overflow: hidden; }
+    #stage.flying { position: fixed; z-index: 30; }            /* fullscreen: the picture flies out to the edges */
+    body.full #stage { box-shadow: none; }
+    #message { bottom: 17%; }                                 /* keep the caption clear of the describe bar */
     #map.grouped .piece { opacity: 0.12; pointer-events: none; }
     #map.grouped ~ #dreambar, body.grouped #dreambar, body.grouped #message { display: none; }
     #fs { position: fixed; top: 16px; right: 20px; background: none; border: 0; cursor: pointer; padding: 6px; z-index: 20; }
+    body.full #fs { top: auto; bottom: 14px; right: 16px; z-index: 40; }
+    body.full #fs path { stroke: #f4eedc; }
     #fs .in { display: none; } body.full #fs .in { display: block; } body.full #fs .out { display: none; }
     #worlds { width: min(84vw, calc(76vh * 1440 / 900)); margin-top: 14px; color: #1d1a17; font-family: Georgia, serif; }
-    body.full #worlds { width: min(96vw, calc(84vh * 1440 / 900)); }
-    #cats { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 15px; }
-    #cats button, #subs button { border: 0; background: none; padding: 2px 0; cursor: pointer; font: inherit; color: #8a857d; border-bottom: 1px solid transparent; }
+    #cats { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 13px; }
+    #cats button, #subs button { border: 0; background: none; padding: 1px 0; cursor: pointer; font: inherit; color: #b0aaa0; border-bottom: 1px solid transparent; transition: color .2s; }
     #cats button:hover { color: #1d1a17; }
     #cats button.on { color: #1d1a17; border-bottom-color: #1d1a17; }
-    #cats .pct { font-size: 12px; font-style: italic; margin-left: 4px; }
-    #subs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 13px; min-height: 19px; }
+    #cats .pct { font-size: 11px; font-style: italic; margin-left: 3px; display: none; }
+    #cats button.on .pct { display: inline; }        /* the share only shows on the open world */
+    /* fullscreen: the worlds become a quiet list in the bottom-left corner of the picture */
+    body.full #worlds { position: fixed; left: 22px; bottom: 20px; width: auto; margin: 0; z-index: 40; }
+    body.full #cats { flex-direction: column; align-items: flex-start; gap: 1px; }
+    body.full #cats button { color: rgba(244,238,220,.5); text-shadow: 0 1px 3px #000; }
+    body.full #cats button:hover, body.full #cats button.on { color: #f4eedc; border-bottom-color: #f4eedc; }
+    body.full #subs { display: none; }
+    #subs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: 12px; min-height: 17px; }
     #subs button { font-style: italic; }
     #subs button.on { color: #1d1a17; border-bottom-color: #1d1a17; }
-    #gnote { font-size: 12px; color: #8a857d; font-style: italic; margin-top: 4px; min-height: 16px; }
+    #gnote { display: none; }
     #card { position: absolute; top: 18px; left: 18px; width: min(330px, 40%); display: none; z-index: 6;
             background: #f4eedc; color: #2a2350; font-family: "Courier New", monospace; font-size: 13px; line-height: 1.45;
             padding: 14px 16px 10px; transform: rotate(-1deg); box-shadow: 5px 8px 14px rgba(0,0,0,0.55); }
@@ -199,7 +209,7 @@
 </head>
 <body>
 
-  <div id="stage">
+  <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
     <button id="sound" type="button">&#9835; sound off</button>
     <button id="back">&larr; back to the collage</button>
@@ -217,7 +227,7 @@
       </form>
       <div id="dreamError"></div>
     </div>
-  </div>
+  </div></div>
   <button id="fs" title="Fullscreen">
     <svg class="out" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M2 10V2h8M20 2h8v8M28 20v8h-8M10 28H2v-8"/></svg>
     <svg class="in" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M10 2v8H2M28 10h-8V2M20 28v-8h8M2 20h8v8"/></svg>
@@ -1803,7 +1813,7 @@
 
     const cats = d3.select("#cats");
     worldGroups.forEach((g, gi) => {
-      cats.append("button").html(`${g.name}<span class="pct">${Math.round(100 * g.count / N)}%</span>`)
+      cats.append("button").attr("title", `${g.count.toLocaleString()} dreams. ${g.note}`).html(`${g.name}<span class="pct">${Math.round(100 * g.count / N)}%</span>`)
         .on("click", () => selectWorld(groupK === gi ? -1 : gi));
     });
 
@@ -1909,11 +1919,48 @@
       else if (e.key >= "1" && e.key <= "6") selectWorld(+e.key - 1);
     });
 
-    // fullscreen (like samspratt.com)
+    const stageEl = document.getElementById("stage"), slotEl = document.getElementById("slot");
+    // keep the hover note inside the picture (it was getting cut off at the right edge)
+    const noteEl = document.getElementById("note");
+    new MutationObserver(() => {
+      if (noteEl.style.display === "none") return;
+      const sw = stageEl.clientWidth, sh = stageEl.clientHeight;
+      if (noteEl.offsetLeft + noteEl.offsetWidth > sw - 10) noteEl.style.left = Math.max(10, sw - noteEl.offsetWidth - 10) + "px";
+      if (noteEl.offsetTop + noteEl.offsetHeight > sh - 10) noteEl.style.top = Math.max(10, sh - noteEl.offsetHeight - 10) + "px";
+    }).observe(noteEl, { attributes: true, attributeFilter: ["style"], childList: true, subtree: true });
+
+    // fullscreen (like samspratt.com): the framed picture zooms smoothly out to the screen edges
+    const DUR = 750, EASE = "cubic-bezier(.65,0,.35,1)";
+    const screenBox = () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight });
+    function placeAt(r) {
+      stageEl.style.left = r.left + "px"; stageEl.style.top = r.top + "px";
+      stageEl.style.width = r.width + "px"; stageEl.style.height = r.height + "px";
+    }
+    let flyTimer = null;
+    function fly(toFull) {
+      const frame = slotEl.getBoundingClientRect();
+      clearTimeout(flyTimer);
+      stageEl.style.transition = "none";
+      stageEl.classList.add("flying");
+      placeAt(toFull ? frame : screenBox());               // start where it is now
+      stageEl.getBoundingClientRect();                     // (makes the browser take the start position)
+      stageEl.style.transition = ["left", "top", "width", "height"].map(p => `${p} ${DUR}ms ${EASE}`).join(", ");
+      placeAt(toFull ? screenBox() : frame);               // ...and glide to the end
+      if (!toFull) flyTimer = setTimeout(() => {           // back in the frame: hand it back to the page layout
+        stageEl.classList.remove("flying");
+        ["left", "top", "width", "height", "transition"].forEach(p => stageEl.style.removeProperty(p));
+      }, DUR + 40);
+    }
     d3.select("#fs").on("click", () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen();
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
     });
-    document.addEventListener("fullscreenchange", () => d3.select("body").classed("full", !!document.fullscreenElement));
+    document.addEventListener("fullscreenchange", () => {
+      const full = !!document.fullscreenElement;
+      d3.select("body").classed("full", full);
+      fly(full);
+    });
+    addEventListener("resize", () => { if (document.fullscreenElement) placeAt(screenBox()); });   // keeps it edge to edge
   </script>
 
   <!-- collage editor left out of this test page -->
