@@ -190,11 +190,12 @@
     #back:hover, #sound:hover { background: rgba(255,255,255,.22); }
     #sound { color: rgba(255,255,255,.45); }
     #sound.on { color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 14px rgba(255,240,200,.35), 0 6px 18px rgba(0,0,0,.25); }
-    .zoomed .piece .tag { opacity: 0 !important; }          /* no name tag on the open piece: the title says it */
+    .piece .tag { display: none !important; }                /* no paper name tags: the caption below says it */
     #message { font: italic 14px/1.5 Georgia, "Times New Roman", serif;           /* the original serif, just quieter */
                color: rgba(244,238,220,.6); text-shadow: 0 1px 8px rgba(0,0,0,.6); text-align: center; }
     #message .t { display: block; font-size: 26px; color: #f4eedc; margin-bottom: 2px; }
     #message .s { display: block; }
+    #message .h { font-size: 20px; color: #f4eedc; }
     /* every layer reacts when you hover it, like paper lifting off the page */
     #map .piece-added image { transform-box: fill-box; transform-origin: center; transition: transform .25s; }
     #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
@@ -1825,7 +1826,7 @@
     // ---------- 7. HOVER + CLICK ----------
     worldPieces
       .on("mouseover", (event, d) => {
-        if (!svg.classed("zoomed")) d3.select("#message").text(`Dreams of ${d.world} · click to open`);
+        if (!svg.classed("zoomed")) d3.select("#message").html(`<span class="h">Dreams of ${escapeHTML(d.world)}</span>`);   // TEST: no "click to open"
       })
       .on("mouseout", () => {
         if (!svg.classed("zoomed")) d3.select("#message").text(restMessage);
