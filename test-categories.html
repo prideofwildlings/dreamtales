@@ -217,6 +217,8 @@
     /* every layer reacts when you hover it, like paper lifting off the page */
     #map .piece-added image { transform-box: fill-box; transform-origin: center; transition: transform .25s; }
     #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
+    #map .piece.hl .art { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
+    #map.journey-hover { cursor: pointer; }
     #map .piece-added.hl, #map .piece-whale.hl, #map .stairs.hl { filter: drop-shadow(4px 10px 10px rgba(0,0,0,.55)) brightness(1.08); }
     body > button[style*="bottom:14px"] { display: none !important; }   /* the "Edit collage" button: edit on the main page */
     #map.grouped ~ #dreambar, body.grouped #dreambar, body.grouped #message { display: none; }
@@ -2062,7 +2064,32 @@
       return path.isPointInFill(p);
     }
     let lit = null;
-    function setLit(g) { if (lit === g) return; if (lit) lit.classList.remove("hl"); lit = g; if (g) g.classList.add("hl"); }
+    function setLit(g) {                                  // g = one layer, or a list of layers that belong together
+      if (lit === g) return;
+      [].concat(lit || []).forEach(n => n.classList.remove("hl"));
+      lit = g;
+      [].concat(g || []).forEach(n => n.classList.add("hl"));
+      const isJourney = !!g && g === journeyGroups;
+      svg.classed("journey-hover", isJourney);
+      if (isJourney) d3.select("#message").html(`<span class="h">Dreams of Journeys</span>`);
+      else if (wasJourney) d3.select("#message").text(restMessage);
+      wasJourney = isJourney;
+    }
+    let wasJourney = false;
+    // the Little Prince cluster (planets, paper plane, moon rock with the fox, the reaching prince, the printed page, the crown)
+    // is one piece: it opens the "Journeys" world
+    const JOURNEY = ["planets", "83d789dfc19de3ad2c71356b60010249", "8636b0fea53bdbef9945414e03c6c44d", "d4fbfbfddb4061c1d44f511c70638752",
+                     "502501b39f1938cd1a23cc3c5c654b1f", "40e980ec852156d6c79ddc5f03e580e0", "a485352942270a9560e658d417f3c74c"];
+    let journeyGroups = null;
+    function findJourney() {
+      journeyGroups = JOURNEY.map(n => n === "planets"
+        ? pieces.filter(d => d.name === "planets").node()
+        : (document.querySelector(`image[href$="${n}.png"]`) || {}).closest?.(".piece-added")).filter(Boolean);
+    }
+    addEventListener("load", () => setTimeout(findJourney, 350));
+    svg.on("click.journey", () => {
+      if (lit && lit === journeyGroups && groupK < 0 && !svg.classed("zoomed")) selectWorld(worldGroups.findIndex(g => g.name === "Journeys"));
+    });
 
     // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
     // Listens to the music (an analyser on the sound output) and finds its beats; with the sound off
@@ -2151,9 +2178,13 @@
       if (groupK >= 0 || svg.classed("zoomed")) { setLit(null); return false; }
       const kids = [...svg.node().children].reverse();    // top-most first
       for (const g of kids) {
-        if (g.classList && g.classList.contains("piece")) { if (hitPiece(g, event.clientX, event.clientY)) { setLit(null); return false; } continue; }
+        const inJourney = journeyGroups && journeyGroups.includes(g);
+        if (g.classList && g.classList.contains("piece")) {
+          if (hitPiece(g, event.clientX, event.clientY)) { setLit(inJourney ? journeyGroups : null); return !!inJourney; }
+          continue;
+        }
         const recs = hoverLayers.get(g);
-        if (recs && recs.some(r => solidAt(r, event.clientX, event.clientY))) { setLit(g); return !g.classList.contains("stairs"); }
+        if (recs && recs.some(r => solidAt(r, event.clientX, event.clientY))) { setLit(inJourney ? journeyGroups : g); return !g.classList.contains("stairs"); }
       }
       setLit(null); return false;
     }
