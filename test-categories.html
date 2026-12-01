@@ -198,6 +198,18 @@
     #subs button { font-style: italic; }
     #subs button.on { color: #1d1a17; border-bottom-color: #1d1a17; }
     #gnote { display: none; }
+    /* describe bar as frosted glass (iOS style): see-through, blurred, thin light edge */
+    #dreambar { transform: translateX(-50%); width: min(500px, 70%); }
+    #dreamForm { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.28);
+                 -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+                 box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(255,255,255,0.08), 0 8px 24px rgba(0,0,0,0.25);
+                 padding: 4px 5px 4px 16px; }
+    #dreamForm label { color: rgba(255,255,255,0.65); font-size: 16px; }
+    #dreamInput { color: #fff; font-size: 16px; border-bottom: 0; }
+    #dreamInput::placeholder { color: rgba(255,255,255,0.45); }
+    #dreamForm button { background: rgba(255,255,255,0.16); color: rgba(255,255,255,0.9); border: 1px solid rgba(255,255,255,0.25);
+                        font-size: 14px; padding: 5px 14px; transition: background .2s; }
+    #dreamForm button:hover { background: rgba(255,255,255,0.28); }
     #note { width: 250px; max-width: none; z-index: 7; }       /* same size every time, above the card */
     #note .more { margin-top: 8px; font-size: 11px; font-style: italic; opacity: .5; }
     #card #cardText { max-height: 30vh; overflow-y: auto; padding-right: 4px; }   /* the full dream, scrolls if long */
