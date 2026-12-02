@@ -195,14 +195,6 @@
     #message .t { display: block; font-size: 26px; color: #f4eedc; margin-bottom: 2px; }
     #message .s { display: block; }
     #message .h { font-size: 20px; color: #f4eedc; }
-    /* the papers (dream page, card, hover note) look like the collage's paper: pale cream,
-       a faint old handwritten letter showing through, and the same rough white cut-out rim + shadow */
-    #pageWrap { filter: url(#paper); }
-    #page { background: #efe7d4 !important; box-shadow: none !important; position: relative; }
-    #page::before, #card::before, #note::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: url("4e1bd6f45459f57bbf680ba5aeb0eb12.png") 45% 40% / 180% auto; opacity: .13; mix-blend-mode: multiply; }
-    #page > *, #card > *, #note > * { position: relative; }
-    #card, #note { background: #efe7d4 !important; box-shadow: none !important; filter: url(#paper); }
     /* dance party (inside Music & dance): the UFO lights and the hanging star pulse with the music */
     .party-ufo, .party-star { transition: filter .45s ease-out; }
     /* while a piece is open, the rest goes darker (not see-through) and holds still */
