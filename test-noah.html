@@ -547,6 +547,9 @@
 
 
     // ---------- 4. THE LAYERS (from layers-data.js, bottom to top) ----------
+    // NOAH: pieces this page leaves out (taken from this page's list only; layers-data.js is not changed)
+    const LEFT_OUT = ["castle"];
+    LEFT_OUT.forEach(name => { const i = layers.findIndex(d => d.name === name); if (i >= 0) layers.splice(i, 1); });
     // pieces that open a constellation of the star sky (the others only lift on hover)
     const pieceTheme = { dragon: "dragons", moon: "moon", castle: "castle", star: "sky",
                          couple: "love", friendship: "dance" };
@@ -1006,6 +1009,113 @@
     Object.values(POSE).forEach(p => { new Image().src = p.src; });   // load early, no flicker
     const rabbits = [makeRabbit(0), makeRabbit(Math.floor(hopFrames.length / 2))];   // the second one is half a climb behind
     setInterval(() => { if (!svg.classed("zoomed") && !window.journeyOpen) rabbits.forEach(hop => hop()); }, 1000 / 4);   // TEST: they stop climbing during the dance party
+
+
+    // ---------- 19. THE GOATS + THE UFO: jumping from planet to planet, then abducted ----------
+    // Two goats leap across the planets, one following the other, from the big coral planet (top)
+    // down to the small red planet (bottom). A UFO waits next to that planet: when a goat lands,
+    // the beam flickers on, the goat floats up the beam (getting smaller), it is pulled into the
+    // UFO and the beam goes off. Then the next goat arrives.
+    // Stop motion: GOAT_FPS pictures per second.
+    const GOAT = { src: "goat-leap.png", w: 40, h: 25 };     // its size on the collage (small enough to fit inside the beam)
+    // where the goats land, in jumping order (collage pixels, the top of each planet)
+    const PLANET_TOPS = [
+      [ 57, 330],   // big coral planet
+      [200, 396],   // big green planet
+      [214, 541],   // Saturn
+      [318, 559],   // teal planet
+      [423, 681]    // small red planet (the last one): right in the middle of the beam, standing on the planet
+    ];
+    const GOAT_FPS = 10;        // pictures per second
+    const JUMP_FRAMES = 7;      // pictures in the air for each jump (more = slower jump)
+    const JUMP_HIGH = 45;       // how high a jump goes above the line between two planets
+    const REST = 4;             // pictures it stays on a planet before the next jump
+
+    // THE UFO: two pictures cut the same way, so they swap in place
+    //   ufo-off.png = no beam, ufo-beam.png = beam on
+    // The beam is drawn ON TOP of the red planet: its soft end lies over the top of the planet like light.
+    const UFO = { x: 391, y: 566, w: 110, h: 135 };         // where it sits, next to the red planet
+    const UFO_BOB = 2;          // how much it floats up and down (collage pixels)
+    const HATCH = { x: 444, y: 618, size: 0.2, tilt: -12 };   // the hole under the UFO where the goat goes in
+    const LANDED = 4;           // pictures the goat stands on the red planet before the beam comes on
+    const FLICKER = [1, 0, 1, 1];                  // the beam switching on (1 = on, 0 = off)
+    const RISE = 12;            // pictures the goat takes to float up the beam into the UFO
+    const PULLED = 3;           // pictures of beam only (the goat is inside), then the beam goes off
+    const GOAT_GAP = 30;        // how many pictures the second goat is behind the first (30 = 3 s:
+                                //  it lands just after the UFO has taken the first one)
+
+    // the whole trip as a list of frames: { x, y, tilt, o = opacity, s = size, ufo: 0 = off, 1 = beam }
+    // (while the beam is on, the whole goat turns green: it is inside the light)
+    const goatFrames = [];
+    const put = (x, y, more) => goatFrames.push(Object.assign({ x, y, tilt: 0, o: 1, s: 1, ufo: 0 }, more));
+    PLANET_TOPS.forEach(([x, y], i) => {
+      if (i === 0) [0, 0.5].forEach(o => put(x, y, { o }));              // the first goat fades in
+      const last = i === PLANET_TOPS.length - 1;
+      for (let k = 0; k < (last ? LANDED : REST); k++) put(x, y);
+      const next = PLANET_TOPS[i + 1];
+      if (!next) return;
+      for (let k = 1; k <= JUMP_FRAMES; k++) {            // a curved jump (a parabola) to the next planet
+        const t = k / (JUMP_FRAMES + 1);
+        const fx = x + (next[0] - x) * t;
+        const fy = y + (next[1] - y) * t - JUMP_HIGH * 4 * t * (1 - t);
+        const slope = (next[1] - y) - JUMP_HIGH * 4 * (1 - 2 * t);           // nose up going up, down going down
+        const tilt = Math.max(-30, Math.min(30, Math.atan2(slope, next[0] - x) * 180 / Math.PI));
+        put(fx, fy, { tilt });
+      }
+    });
+    // the abduction
+    const [lx, ly] = PLANET_TOPS[PLANET_TOPS.length - 1];
+    FLICKER.forEach(on => put(lx, ly, { ufo: on }));                        // beam comes on
+    for (let k = 1; k <= RISE; k++) {                                        // floats up into the UFO, smaller
+      const t = k / RISE, ease = t * t;                                      // slow at first, then sucked in
+      put(lx + (HATCH.x - lx) * ease, ly + (HATCH.y - ly) * ease,
+          { tilt: HATCH.tilt * t, s: 1 + (HATCH.size - 1) * ease, o: t > 0.8 ? (1 - t) * 5 : 1, ufo: 1 });
+    }
+    for (let k = 0; k < PULLED; k++) put(0, 0, { o: 0, ufo: 1 });          // it is inside: beam still on
+    for (let k = 0; k < 10; k++) goatFrames.push(null);                    // a short pause before it starts again
+
+    // the UFO and the goats live inside the planets piece, so they move with it.
+    // a filter that turns the whole goat green, as if lit by the beam (dark parts stay darker green)
+    defs.append("filter").attr("id", "goatGreen")
+      .append("feColorMatrix").attr("type", "matrix")
+      .attr("values", "0.2 0.3 0.05 0 0.1   0.3 0.5 0.1 0 0.25   0.05 0.1 0.02 0 0   0 0 0 1 0");
+
+    // The goats go on top of the planets picture, the UFO on top of the goats:
+    // the beam is see-through, so the goat shows through it.
+    const planetsPiece = pieces.filter(d => d.name === "planets");
+    const goatLayer = planetsPiece.append("g").attr("class", "goats").style("pointer-events", "none");
+    const ufoImg = planetsPiece.append("image").attr("class", "ufo")
+      .attr("href", "ufo-off.png").attr("x", UFO.x).attr("y", UFO.y)
+      .attr("width", UFO.w).attr("height", UFO.h).style("pointer-events", "none");
+    function makeGoat(startAt) {
+      const g = goatLayer.append("g").style("display", "none");
+      const art = filter => g.append("image").attr("href", GOAT.src)
+        .attr("x", -GOAT.w / 2).attr("y", -GOAT.h * 0.92)               // its feet sit on the point
+        .attr("width", GOAT.w).attr("height", GOAT.h)
+        .attr("transform", "scale(-1, 1)")                              // the picture looks left: turn it to jump right
+        .attr("filter", filter);
+      art(null);
+      const green = art("url(#goatGreen)").style("display", "none");    // the green copy, shown in the beam
+      let step = startAt;
+      return () => {
+        const f = goatFrames[(step++ % goatFrames.length + goatFrames.length) % goatFrames.length];
+        if (!f) { g.style("display", "none"); return 0; }
+        g.style("display", f.o ? null : "none").style("opacity", f.o)
+          .attr("transform", `translate(${f.x.toFixed(1)}, ${f.y.toFixed(1)}) rotate(${f.tilt.toFixed(1)}) scale(${f.s.toFixed(3)})`);
+        green.style("display", f.ufo ? null : "none");
+        return f.ufo;
+      };
+    }
+    ["goat-leap.png", "ufo-off.png", "ufo-beam.png"].forEach(src => { new Image().src = src; });   // load early, no flicker
+    const goats = [makeGoat(0), makeGoat(-GOAT_GAP)];                   // the second one follows behind
+    const UFO_PICS = ["ufo-off.png", "ufo-beam.png"];
+    let ufoTick = 0;
+    setInterval(() => {
+      if (svg.classed("zoomed") || window.journeyOpen) return;
+      const ufo = Math.max(...goats.map(hop => hop()));                 // the goat being taken decides the picture
+      const bob = Math.round(UFO_BOB * Math.sin(ufoTick++ / 5));        // a slow, jerky float
+      ufoImg.attr("href", UFO_PICS[ufo]).attr("y", UFO.y + bob);
+    }, 1000 / GOAT_FPS);
 
 
     // ---------- 12. THE DANCERS: a simple flip dance ----------
@@ -2273,6 +2383,47 @@
     window.addEventListener("keydown", e => {
       if ((e.key === "e" || e.key === "E") && !/INPUT|TEXTAREA/.test(e.target.tagName)) e.stopImmediatePropagation();
     }, true);
+  </script>
+
+  <script>
+    // ---------- 18. NOAH'S LAYOUT (to match the picture "Dreamtales - R1") ----------
+    // The team's moves live in collage-edits.js (shared, NOT edited). This page makes its own copy
+    // of those moves and changes it here, before collage-editor.js places the pieces.
+    (function () {
+      const edits = JSON.parse(JSON.stringify(window.collageEdits || {}));
+      edits.pieces = edits.pieces || {}; edits.added = edits.added || [];
+
+      // 1. BACK HOME: these sit exactly where layers-data.js first put them (the team's move is dropped)
+      const BACK_HOME = ["eye", "sleeper", "dragon", "planets", "moon", "stairs", "friendship"];
+      BACK_HOME.forEach(name => delete edits.pieces[name]);
+
+      // 2. MOVED: dx, dy = how far it moves, s = size, flip = mirrored, px, py = the point it grows around
+      const MOVED = {
+        "7b9aaecf6d5e42947be0cb706ff560c5": { dx: -707.6, dy: -485.5, s: 0.641, r: 0, flip: true, px: 776, py: 625 },  // green painting -> top-left corner
+        "d4fbfbfddb4061c1d44f511c70638752": { dx: 67.9, dy: 480.5, s: 0.297, r: 0, flip: false, px: 412, py: 359 },    // grey moon rock -> bottom, next to the dream box
+        "83d789dfc19de3ad2c71356b60010249": { dx: -55.5, dy: 355.9, s: 0.244, r: 0, flip: false, px: 546, py: 402 }    // Little Prince + fox -> sitting on that moon
+      };
+      Object.assign(edits.pieces, MOVED);
+
+      // 3. HIDDEN: not in the picture. Delete a line to bring that piece back.
+      const HIDDEN = [
+        "20a12e58c2c54c6da05412c8d1407684",   // hanging star
+        "af604bf9130d44cd7044b97265308a4a",   // red plane
+        "a485352942270a9560e658d417f3c74c",   // crown
+        "8636b0fea53bdbef9945414e03c6c44d",   // Little Prince on the paper plane
+        "502501b39f1938cd1a23cc3c5c654b1f",   // standing Little Prince
+        "40e980ec852156d6c79ddc5f03e580e0",   // printed page (small text)
+        "bebd3e239b874d2e81dd069232dd7532",   // denim star
+        "2c536d1e52e762704f330ba3d2238cd1",   // black torn hole with the boy and the dog
+        "410fc45f36c94338aa1a252ad8b34563",   // sun
+        "ffe79efd2a8a4d653cfea0ddf5596d30",   // green UFO
+        "d7d0c7ceb1eae083ff6b20e6458e798d"    // round blue moon
+      ];
+      edits.added = edits.added.filter(a => !HIDDEN.includes(a.name));
+      HIDDEN.forEach(name => delete edits.pieces[name]);
+
+      window.collageEdits = edits;
+    })();
   </script>
   <script src="collage-editor.js"></script>
 </body>
