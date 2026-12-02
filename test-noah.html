@@ -721,11 +721,11 @@
 
 
     // ---------- 7b. MOVE THE COUPLE ----------
-    // The couple now stands on the dark cloud of the nebula, smaller, so the whale can dive
-    // behind them. One transform moves everything in the piece together
+    // NOAH: the couple now stands on a cloud of its own (section 27), low in the middle of the sky,
+    // as in Noah's picture. One transform moves everything in the piece together
     // (the picture, the pounding heart and the click outline).
     // FEET = where their feet were on the collage, TO = where they stand now, SCALE = their size.
-    const COUPLE_FEET = [1249, 332], COUPLE_TO = [1355, 378], COUPLE_SCALE = 0.6;
+    const COUPLE_FEET = [1249, 332], COUPLE_TO = [901.6, 705.6], COUPLE_SCALE = 0.41;   // their feet stay on the cloud
     const coupleD = layers.find(d => d.name === "couple");
     const coupleShift = [COUPLE_TO[0] - COUPLE_SCALE * COUPLE_FEET[0], COUPLE_TO[1] - COUPLE_SCALE * COUPLE_FEET[1]];
     const couplePiece = pieces.filter(d => d.name === "couple")
@@ -1191,9 +1191,9 @@
     }, 420);
 
 
-    // ---------- 13. THE DANCING COUPLE + THE POUNDING HEART (a gag from "The Mask") ----------
-    // THE DANCE: three drawings of the couple swap twice a second, in the order 1, 3, 2, 3
-    // (they hold each other, her dress flies up, she twirls under his arm, the dress flies again).
+    // ---------- 13. THE COUPLE + THE POUNDING HEART (a gag from "The Mask") ----------
+    // NOAH: the couple no longer dances. They stay still, holding each other (picture 1).
+    // To bring the dance back, put DANCE = [0, 2, 1, 2] again (pictures 1, 3, 2, 3).
     const coupleArt = couplePiece.select(".art");
     const coupleBase = coupleArt.select("image").classed("dance", true);          // couple-dance-1.png
     const danceFrames = [coupleBase].concat(["couple-dance-2.png", "couple-dance-3.png"].map(src =>
@@ -1202,7 +1202,7 @@
         .attr("width", coupleBase.attr("width")).attr("height", coupleBase.attr("height"))
         .attr("filter", coupleBase.attr("filter"))
         .style("pointer-events", "none").style("display", "none")));
-    const DANCE = [0, 2, 1, 2];                       // picture 1, 3, 2, 3 (counting from 0)
+    const DANCE = [0];                                // only picture 1: they don't dance
     // where his chest is in each picture, and which way she is (1 = to his right, -1 = to his left)
     const CHESTS = [[1275, 145], [1308, 150], [1282, 150]];
     const DIRS = [1, -1, 1];
@@ -1214,7 +1214,7 @@
       CHEST = CHESTS[n]; DIR = DIRS[n];
     }, 1000 / 2);
 
-    // THE HEART: a cut-paper heart bursts out of his chest toward her, ba-dum ba-dum,
+    // THE HEART (the old red one): a cut-paper heart bursts out of his chest toward her, ba-dum ba-dum,
     // stretching his green shirt with it. It only appears while the mouse is on the couple,
     // or while their world (Love) is open. Stop-motion: 12 frames per second.
     let coupleHover = false;
@@ -1223,12 +1223,14 @@
     const heartG = coupleArt.append("g").style("pointer-events", "none").style("display", "none");
     const shirt = heartG.append("path").attr("fill", "#6f7d3e").attr("stroke", "#3d4422").attr("stroke-width", 0.8);
     const heart = heartG.append("g");
-    // a stitched felt heart painted in gouache, like a patch sewn on his shirt (Over the Garden Wall-ish):
-    // three hand-painted frames swap about 6 times a second, so it beats with a little wobble
-    const HEART_FRAMES = ["heart-felt-0.png", "heart-felt-1.png", "heart-felt-2.png"];
-    HEART_FRAMES.forEach(src => { new Image().src = src; });   // load early, no flicker
-    const heartImg = heart.append("image").attr("href", HEART_FRAMES[0])
-      .attr("x", -21.7).attr("y", -29.2).attr("width", 45.5).attr("height", 45.5);
+    // a red cut-paper heart with a rough paper edge (the "boil" filter) and a little shine
+    heart.append("path")
+      .attr("d", "M0,6 C-10,-2 -14,-9 -9,-14 C-5,-18 -1,-15 0,-11 C1,-15 5,-18 9,-14 C14,-9 10,-2 0,6Z")
+      .attr("fill", "#d8243a").attr("stroke", "#5a0e18").attr("stroke-width", 0.8)
+      .attr("filter", "url(#boil)");
+    heart.append("path")
+      .attr("d", "M-7,-11 C-6,-13 -4,-13 -3,-12").attr("fill", "none")
+      .attr("stroke", "#f7c6c9").attr("stroke-width", 1.2).attr("stroke-linecap", "round");
 
     // impact lines that flash around the heart on the biggest beats (cut paper strips)
     const thump = heartG.append("g").style("opacity", 0);
@@ -1246,14 +1248,15 @@
       [1.0,12,1,0],[2.4,40,1.5,1],[3.2,62,0.8,2],[3.4,66,0.9,2],[3.1,60,1.05,1],
       [1.8,30,1.2,0],[.8,8,1,0],[.3,0,1,0],
       [.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0],[.3,0,1,0]];
+    const HEART_SIZE = 1.4;          // NOAH: how big the heart is (1 = as before)
     let heartStep = 0;
     setInterval(() => { if (frozenFor("couple")) return;   // TEST: frozen while another piece is open
       const showHeart = coupleHover || couplePiece.classed("active");
       heartG.style("display", showHeart ? null : "none");
       if (!showHeart) { heartStep = 0; coupleImg.attr("transform", null); return; }   // starts again from the first beat
-      const [s, out, st, shake] = beatFrames[heartStep++ % beatFrames.length];
+      const [s0, out, st, shake] = beatFrames[heartStep++ % beatFrames.length];
+      const s = s0 * HEART_SIZE;
       const hx = CHEST[0] + out * DIR, hy = CHEST[1] - out * 0.12;
-      if (heartStep % 2 === 0) heartImg.attr("href", HEART_FRAMES[(heartStep / 2) % 3]);
       heart.attr("transform", `translate(${hx},${hy}) rotate(${(-10 + out * 0.25) * DIR}) scale(${s * st},${s / st})`)
            .style("opacity", out === 0 ? 0 : 1);
       thump.attr("transform", `translate(${hx},${hy - 4}) scale(${s / 2.4 * DIR},${s / 2.4})`).style("opacity", shake === 2 ? 1 : 0);
@@ -1397,8 +1400,8 @@
     // ---------- 16. THE SPARKLER (stop motion) ----------
     // sparkler-1.png is the stick alone; sparkler-2..5.png only hold the sparks, with the same
     // size and place, so they lie on top of it like transparent sheets.
-    // It crackles calmly between 1 and 2 (now and then 3). When the mouse is on it, it flares up:
-    // 3 burns brighter, then 4 and 5 take turns until the mouse leaves.
+    // NOAH: calm blink: 2 seconds with no sparks (picture 1), 2 seconds with the small sparks (picture 2).
+    // Only when you click it (its world opens) it flares up big: 3, then 4 and 5 take turns.
     const starGroup = pieces.filter(d => d.name === "star");
     const starArt = starGroup.select(".art");
     const starD = layers.find(d => d.name === "star");
@@ -1421,10 +1424,7 @@
       .style("transition", "opacity 0.3s, r 0.3s");                // the glow changes softly, not in jumps
     const GLOW = [0, 0.35, 0.5, 0.85, 0.75];                     // how bright the glow is for pictures 1..5
 
-    // the strip of tape that holds the sparkler on the page stays on top
-    starArt.append("image").attr("href", "sparkler-tape.png")
-      .attr("x", 774.5).attr("y", -21).attr("width", 89).attr("height", 73)
-      .style("pointer-events", "none");
+    // NOAH: no strip of tape anymore (the stick now comes in from behind the top edge)
 
     function showSpark(n) {                                      // n = picture 1..5
       sparks.forEach((img, i) => { if (img) img.style("display", i === n - 1 ? null : "none"); });
@@ -1432,20 +1432,20 @@
     }
 
     const SPARK_FPS = 2;                                         // pictures per second (lower = calmer)
-    // CRACKLE: a calm, steady rhythm that repeats: 1 and 2, and a 3 now and then
-    const CRACKLE = [1, 2, 1, 2, 1, 2, 3, 2];
+    // CRACKLE: the calm blink, at 2 pictures per second: four 1s (2 seconds off), four 2s (2 seconds on)
+    const CRACKLE = [1, 1, 1, 1, 2, 2, 2, 2];
     let crackleStep = 0;
     let bigStep = 0;
-    let big = false;                                             // true while the mouse is on the sparkler
+    let big = false;                                             // true while the sparkler is clicked (its world open)
     setInterval(() => { if (frozenFor("star")) return;   // TEST: frozen while another piece is open
+      const open = starGroup.classed("active");
+      if (open && !big) { big = true; bigStep = 0; showSpark(3); return; }   // just clicked: it flares
+      if (!open && big) { big = false; crackleStep = 0; }                    // closed: back to the calm blink
       if (big) showSpark(bigStep++ % 2 === 0 ? 4 : 5);           // BIG: 4 and 5 take turns
       else showSpark(CRACKLE[crackleStep++ % CRACKLE.length]);   // otherwise it just crackles
     }, 1000 / SPARK_FPS);
 
-    // it only grows big while the mouse is on it: it flares at once, and calms down when the mouse leaves
-    starGroup
-      .on("mouseenter.spark", () => { big = true; bigStep = 0; showSpark(3); })
-      .on("mouseleave.spark", () => { big = false; showSpark(3); });
+    // (NOAH: it no longer flares when the mouse is on it, only when you click it)
 
     // move the whole sparkler down a little, away from the top edge of the screen
     // (picture, sparks, glow, tape, name tag and click outline all move together)
@@ -2458,9 +2458,10 @@
 
       // 2. MOVED: dx, dy = how far it moves, s = size, flip = mirrored, px, py = the point it grows around
       const MOVED = {
-        "d4fbfbfddb4061c1d44f511c70638752": { dx: 67.9, dy: 480.5, s: 0.297, r: 0, flip: false, px: 412, py: 359 },    // grey moon rock -> bottom, next to the dream box
-        "83d789dfc19de3ad2c71356b60010249": { dx: -55.5, dy: 355.9, s: 0.244, r: 0, flip: false, px: 546, py: 402 },   // Little Prince + fox -> sitting on that moon
-        "4e1bd6f45459f57bbf680ba5aeb0eb12": { dx: 860, dy: -141, s: 0.7246, r: 0, flip: false, px: 334, py: 110 }  // handwritten letter -> behind the new nebula, top right (as in R1)
+        "d4fbfbfddb4061c1d44f511c70638752": { dx: 943.4, dy: 312.4, s: 0.3107, r: 0, flip: false, px: 412, py: 359 },  // grey moon rock -> right side, past the foxes (as in Noah's picture)
+        "83d789dfc19de3ad2c71356b60010249": { dx: 811.8, dy: 193.9, s: 0.1891, r: 0, flip: false, px: 546, py: 402 },  // Little Prince + fox -> sitting on that moon
+        "4e1bd6f45459f57bbf680ba5aeb0eb12": { dx: 860, dy: -141, s: 0.7246, r: 0, flip: false, px: 334, py: 110 },  // handwritten letter -> behind the new nebula, top right (as in R1)
+        "star": { dx: -65, dy: -44, s: 1.0, r: 0, flip: false, px: 769, py: 169 }   // sparkler -> smaller, a bit up and to the left (s = size)
       };
       Object.assign(edits.pieces, MOVED);
 
@@ -2656,8 +2657,9 @@
     // ---------- 24. THE FISH (a school swims past behind the collage) ----------
     // Every so often a school of fish swims across the sky. It comes in from the bottom edge of the
     // screen, passes between the eye and the sparkler (where it sits in R1) and leaves by the top edge.
-    // Each fish is its own picture (fish-1.png ... fish-44.png): the whole school travels the same way,
-    // but every fish wiggles its tail and sways a little on its own. Everything sits BEHIND the collage.
+    // The school follows a wavy path, like a snake: the fish in front turn first and the ones behind
+    // turn when they reach the same spot. Each fish always points the way the path goes.
+    // Each fish is its own picture (fish-1.png ... fish-44.png). Everything sits BEHIND the collage.
     (function () {
       const map = d3.select("#map");
       // each fish as it sits in R1: [x, y of its middle, width, height, way it points (dx, dy)] in collage pixels
@@ -2712,10 +2714,11 @@
       const OPACITY = 0.35;            // how see-through they are (1 = solid)
       const LIGHT = 1.25;              // how light they look (1 = as in the picture)
       const SPEED = 260;               // how fast the school swims (collage pixels per second)
-      const STRAGGLE = 40;             // how far a fish can lag behind or get ahead of the others
-      const TILT = 4.5;                // the school is turned a little, as in the R1 picture
-      const WIGGLE = 4, WIGGLE_SPEED = 1.6;   // tail wiggle: degrees, and wiggles per second
-      const SWAY = 6;                  // how far each fish drifts left and right while swimming
+      const WAVE = 70;                 // how far the path bends to each side (collage pixels)
+      const WAVE_LENGTH = 520;         // distance from one bend to the next one on the same side
+      const TILT = 4.5;                // the pictures are turned a little, as in the R1 picture
+      const WIGGLE = 3, WIGGLE_SPEED = 2.5;   // tail wiggle: degrees, and wiggles per second
+      const STRAGGLE = 12;             // how much a fish drifts ahead or behind its place in the school
       const PAUSE = 10, FIRST = 4;     // seconds between one school and the next, and before the first one
       const OUT = 60;                  // how far past the edge a fish must be to count as gone
 
@@ -2724,48 +2727,59 @@
       document.head.insertAdjacentHTML("beforeend", "<style>#map g.fish-school { transition: filter .6s; filter: brightness(" + LIGHT + "); }" +
         "#map.zoomed g.fish-school, #map.jopen g.fish-school { filter: brightness(.35) saturate(.6); }</style>");
 
-      // the way the whole school swims: the average of where the fish point
-      let DX = 0, DY = 0;
-      FISH.forEach(f => { DX += f[4]; DY += f[5]; });
-      const len = Math.hypot(DX, DY); DX /= len; DY /= len;
-      const SX = -DY, SY = DX;         // sideways, for the sway
+      // the general way the school swims (the average of where the fish point) and the school's middle
+      let DX = 0, DY = 0, CX = 0, CY = 0;
+      FISH.forEach(f => { DX += f[4]; DY += f[5]; CX += f[0]; CY += f[1]; });
+      const len = Math.hypot(DX, DY); DX /= len; DY /= len; CX /= FISH.length; CY /= FISH.length;
+      const NX = -DY, NY = DX;         // sideways
 
-      // how far along the way (d) a fish at (x, y) must be to be fully off screen
-      function offAt(x, y, sign) {
-        const tx = DX ? ((sign * DX > 0 ? W + OUT : -OUT) - x) / DX : Infinity;
-        const ty = DY ? ((sign * DY > 0 ? H + OUT : -OUT) - y) / DY : Infinity;
-        return sign > 0 ? Math.min(Math.abs(tx), Math.abs(ty)) : -Math.min(Math.abs(tx), Math.abs(ty));
+      // the wavy path: s = how far along it. Gives the point and the way it goes at that spot.
+      const K = 2 * Math.PI / WAVE_LENGTH;
+      function path(s) {
+        const side = WAVE * Math.sin(K * s), slope = WAVE * K * Math.cos(K * s);
+        let tx = DX + NX * slope, ty = DY + NY * slope; const l = Math.hypot(tx, ty); tx /= l; ty /= l;
+        return { x: CX + DX * s + NX * side, y: CY + DY * s + NY * side, tx, ty };
       }
-      const START = Math.min(...FISH.map(f => offAt(f[0], f[1], -1))) - STRAGGLE;  // all still off screen
-      const END = Math.max(...FISH.map(f => offAt(f[0], f[1], +1))) + STRAGGLE;    // all gone again
 
+      // each fish keeps its place in the school: how far ahead (along) and how far to the side (lat)
       const fish = FISH.map((f, i) => {
         const g = layer.append("g").style("display", "none");
         const w = f[2] * SIZE, h = f[3] * SIZE;
         g.append("image").attr("href", `fish-${i + 1}.png`)
           .attr("x", -w / 2).attr("y", -h / 2).attr("width", w).attr("height", h);
         new Image().src = `fish-${i + 1}.png`;
-        return { f, g };
+        const along = (f[0] - CX) * DX + (f[1] - CY) * DY;
+        const lat = (f[0] - CX) * NX + (f[1] - CY) * NY;
+        const own = Math.atan2(f[5], f[4]) * 180 / Math.PI;   // where the picture's nose points
+        return { g, along, lat, own };
       });
+
+      function place(o, s, t) {
+        const q = path(s + o.along + Math.sin(t * 0.8 + o.phase) * STRAGGLE);
+        const x = q.x - q.ty * o.lat, y = q.y + q.tx * o.lat;   // keep its distance to the side of the path
+        const turn = Math.atan2(q.ty, q.tx) * 180 / Math.PI - o.own;
+        const wig = Math.sin(t * WIGGLE_SPEED * Math.PI * 2 + o.phase) * WIGGLE;
+        return { x, y, r: TILT + turn + wig };
+      }
+      const off = p => p.x < -OUT || p.x > W + OUT || p.y < -OUT || p.y > H + OUT;
+      // where the school must start and end so every fish is off screen
+      fish.forEach(o => { o.phase = 0; });
+      let START = 0, END = 0;
+      while (!fish.every(o => off(place(o, START, 0))) && START > -5000) START -= 10;
+      while (!fish.every(o => off(place(o, END, 0))) && END < 5000) END += 10;
+      START -= STRAGGLE; END += STRAGGLE;
 
       function school() {
         if (map.classed("zoomed") || window.journeyOpen) { setTimeout(school, 3000); return; }   // not while a world is open
-        fish.forEach(o => {
-          o.lag = (Math.random() * 2 - 1) * STRAGGLE;
-          o.phase = Math.random() * Math.PI * 2;
-          o.g.style("display", null);
-        });
+        fish.forEach(o => { o.phase = Math.random() * Math.PI * 2; o.g.style("display", null); });
         const start = performance.now();
         const total = (END - START) / SPEED;
         function step(now) {
           const t = (now - start) / 1000;
-          const d = START + t * SPEED;
+          const s = START + t * SPEED;
           fish.forEach(o => {
-            const dd = d + o.lag + Math.sin(t * 0.7 + o.phase) * STRAGGLE * 0.3;
-            const sway = Math.sin(t * 0.9 + o.phase * 2) * SWAY;
-            const x = o.f[0] + DX * dd + SX * sway, y = o.f[1] + DY * dd + SY * sway;
-            const wig = Math.sin(t * WIGGLE_SPEED * Math.PI * 2 + o.phase) * WIGGLE;
-            o.g.attr("transform", `translate(${x},${y}) rotate(${TILT + wig})`);
+            const p = place(o, s, t);
+            o.g.attr("transform", `translate(${p.x},${p.y}) rotate(${p.r})`);
           });
           if (t < total) requestAnimationFrame(step);
           else { fish.forEach(o => o.g.style("display", "none")); setTimeout(school, PAUSE * 1000); }
@@ -2775,66 +2789,538 @@
       setTimeout(school, FIRST * 1000);
     })();
 
-    // ---------- 21. THE SHOOTING STAR ----------
-    // Every 20 seconds a star enters near the bottom-right corner and crosses the sky up to the eye and a
-    // bit beyond. Its trail is NOT a picture flying with it: it appears behind the star as it passes,
-    // only over the stretch the star has already crossed (narrow at the star, wider behind). The oldest
-    // part of the trail fades first, and at the end everything fades out.
-    // starlight-trail.png = the trail, starlight-star.png = the star. Everything sits BEHIND the collage.
+    // ---------- 25. EASTER EGG: SPIDERS ----------
+    // If someone searches "spider", the view zooms into the top-left corner (the written paper) and
+    // lights it up while the rest goes dark, the same way a world opens when you click a piece.
+    // 40 small spiders pour out from under the green painting and scurry all over the paper,
+    // never stopping: fast, zigzagging, changing course all the time. They only show on the paper, never on the sky around it.
+    // The "back" button closes it: the view zooms out and the spiders disappear.
     (function () {
       const map = d3.select("#map");
-      // the star and its trail as they sit in the R1 picture (key frame 6)
-      const TRAIL = { x: 164.4, y: 12.6, w: 1253.2, h: 813.9 };
-      const STAR = [477.3, 91.3], STAR_W = 74.6;
-      const DIR = [-0.8015, -0.598];   // the way it travels: up and to the left
-      const BEFORE = 1073;             // how far before the R1 spot it enters (near the corner)
-      const AFTER = 420;               // how far it keeps going after the R1 spot while it fades
-      const SIZE = 0.55;               // size of the star and its trail (1 = as in the R1 picture)
-      const DURATION = 3.8;            // seconds for the whole trip
-      const LENGTH = 520;              // how long the visible trail behind the star can be (collage pixels)
-      const SOFT = 220;                // how softly the old end of the trail fades (collage pixels)
+      const corner = map.select(":scope > g.corner");
+      if (corner.empty() || !window.cornerMiddle) return;
+      const CORNER_BOX = { x: -2, y: -2, w: 431, h: 417 };   // the written paper (collage pixels)
+      // places on the paper they scurry to (OUT = on view, UNDER = hidden under the painting)
+      const OUT = [[169,47],[186,142],[357,22],[184,175],[325,122],[232,129],[293,82],[157,107],[105,194],[251,91],[258,113],[256,36],[400,35],[288,47],[159,138],[125,195],[371,4],[390,80],[296,6],[202,75],[131,165],[346,66],[224,54],[188,39],[150,35],[201,126],[338,10],[401,59],[327,100],[164,88],[229,98],[149,65],[304,34],[138,86],[376,56],[357,44],[296,116],[335,35],[245,64],[181,66],[163,177],[313,63],[276,104],[229,77],[270,6],[392,11],[166,197],[368,82],[345,89],[264,55],[192,100],[134,135],[282,23],[110,162],[236,35],[273,80],[167,157],[307,99],[178,121],[317,16],[208,36],[379,32],[276,125],[144,188],[113,141],[137,109],[328,77],[167,23],[347,110],[212,109],[201,55]];
+      const UNDER = [[1,177],[74,53],[77,98],[30,132],[48,168],[7,30],[15,86],[51,42],[0,107],[57,12],[3,57],[57,118],[4,147],[52,70],[10,2],[87,5],[38,191],[26,47],[86,30],[91,73]];
+      // the first four run to the spots in Noah's picture
+      const FIRST_SPOTS = [[224.6,27.4],[136,88],[223,92],[124,164]];
+      const COUNT = 40;                // how many spiders
+      const SIZE = [30, 42];           // smallest and biggest spider (collage pixels)
+      const FROM_TOP = 0;              // how many come in from the top edge of the screen (the rest from under the painting)
+      const SPEED = 95;                // how fast they run (collage pixels per second; each one a bit more or less)
+      const TURN = 720;                // how fast they turn (degrees per second)
+      const WOBBLE = 70;               // how much they zigzag while they run (degrees)
+      const NEAR = 110;                // they dart to places this close (collage pixels), so they change course a lot
+      const RUN = [0.15, 0.5];         // seconds of running before they suddenly change course (shortest, longest)
+      const PAUSE = [0, 0];            // seconds of a stop (shortest, longest). 0 = they never stop
+      const HIDE_CHANCE = 0.1;         // how often one goes back under the painting for a while
+      const FPS = 14;                  // stop motion: pictures per second
+      const STEP = 1;                  // the legs change every picture
+
+      // the spiders only show on the paper: a mask with the paper's shape
+      map.select("defs").append("mask").attr("id", "paperShape").attr("maskUnits", "userSpaceOnUse")
+        .attr("x", -50).attr("y", -100).attr("width", 600).attr("height", 600)
+        .append("image").attr("href", "corner-paper-shape.png")
+        .attr("x", CORNER_BOX.x).attr("y", CORNER_BOX.y).attr("width", CORNER_BOX.w).attr("height", CORNER_BOX.h);
+      const layer = cornerMiddle.append("g").attr("class", "spiders").attr("mask", "url(#paperShape)")
+        .style("display", "none").style("transition", "opacity .4s");
+      document.head.insertAdjacentHTML("beforeend", "<style>#map.zoomed g.corner.lit { filter: none; }</style>");
+      new Image().src = "spider.png"; new Image().src = "corner-paper-shape.png";
+
+      const rand = (r) => r[0] + Math.random() * (r[1] - r[0]);
+      const pick = list => list[Math.floor(Math.random() * list.length)];
+      const turnTo = (a, b, max) => { let d = ((b - a + 540) % 360) - 180; return a + Math.max(-max, Math.min(max, d)); };
+      function nextPlace(s) {                                  // somewhere close by, now and then under the painting
+        if (Math.random() < HIDE_CHANCE) return pick(UNDER);
+        const near = OUT.filter(p => Math.hypot(p[0] - s.x, p[1] - s.y) < NEAR && Math.hypot(p[0] - s.x, p[1] - s.y) > 15);
+        return pick(near.length ? near : OUT);
+      }
+
+      const spiders = d3.range(COUNT).map(i => {
+        const size = rand(SIZE);
+        const g = layer.append("g");
+        const img = g.append("image").attr("href", "spider.png")
+          .attr("x", -size / 2).attr("y", -size / 2).attr("width", size).attr("height", size);
+        return { g, img, i };
+      });
+
+      let open = false, timer = null, cornerNext = null;
+      function startSpiders() {
+        spiders.forEach((s, i) => {
+          if (i < FROM_TOP) { s.x = 180 + Math.random() * 200; s.y = -40; }
+          else { const p = pick(UNDER); s.x = p[0]; s.y = p[1]; }
+          s.target = i < FIRST_SPOTS.length ? FIRST_SPOTS[i] : pick(OUT);
+          s.heading = Math.atan2(s.target[1] - s.y, s.target[0] - s.x) * 180 / Math.PI;
+          s.speed = SPEED * (0.75 + Math.random() * 0.5);
+          s.wait = 0.2 + i * 0.08;     // they pour out one after the other
+          s.run = rand(RUN) + 1;
+          s.tick = 0; s.wob = 0;
+        });
+        layer.style("display", null).style("opacity", 1);
+        const dt = 1 / FPS;
+        clearInterval(timer);
+        timer = setInterval(() => {
+          spiders.forEach(s => {
+            let moving = false;
+            if (s.wait > 0) s.wait -= dt;
+            else {
+              const dx = s.target[0] - s.x, dy = s.target[1] - s.y, dist = Math.hypot(dx, dy);
+              s.run -= dt;
+              if (dist < 4 || s.run <= 0) {                     // a sudden stop, then off somewhere else
+                s.wait = rand(PAUSE);
+                s.run = rand(RUN);
+                if (dist < 4 || Math.random() < 0.7) s.target = nextPlace(s);
+              } else {
+                s.wob = Math.max(-WOBBLE, Math.min(WOBBLE, s.wob + (Math.random() - 0.5) * WOBBLE));   // zigzag
+                const want = Math.atan2(dy, dx) * 180 / Math.PI + (dist > 10 ? s.wob : 0);
+                s.heading = turnTo(s.heading, want, TURN * dt);
+                const go = Math.min(dist, s.speed * dt);
+                s.x += Math.cos(s.heading * Math.PI / 180) * go;
+                s.y += Math.sin(s.heading * Math.PI / 180) * go;
+                moving = true;
+              }
+            }
+            if (moving) s.tick++;
+            const flip = Math.floor(s.tick / STEP) % 2 ? -1 : 1;   // legs: the picture and its mirror take turns
+            s.g.attr("transform", `translate(${s.x.toFixed(1)},${s.y.toFixed(1)}) rotate(${(s.heading + 90).toFixed(1)})`);
+            s.img.attr("transform", `scale(${flip},1)`);
+          });
+        }, 1000 / FPS);
+      }
+
+      function openSpiders() {
+        if (svg.classed("zoomed") || window.journeyOpen) return;
+        open = true;
+        svg.classed("zoomed", true);
+        cornerNext = corner.node().nextSibling;
+        map.node().appendChild(corner.node());             // the corner is lifted above the rest, like an open piece
+        corner.classed("lit", true);
+        zoomTo(viewAround(CORNER_BOX));
+        d3.select("#back").style("display", "block");
+        d3.select("#dreambar").classed("hidebar", true);
+        d3.select("#pageWrap").style("display", "none");
+        mineLayer.style("display", "none");
+        startSpiders();
+      }
+
+      function closeSpiders() {
+        open = false;
+        svg.classed("zoomed", false);
+        corner.classed("lit", false);
+        map.node().insertBefore(corner.node(), cornerNext);  // back in its place, under the pieces
+        zoomTo(fullView);
+        d3.select("#back").style("display", "none");
+        d3.select("#dreambar").classed("hidebar", false);
+        mineLayer.style("display", null);
+        layer.style("opacity", 0);
+        setTimeout(() => { if (!open) { clearInterval(timer); layer.style("display", "none"); } }, 450);
+      }
+
+      // the back button (and anything else that closes a world) closes the spiders too
+      const closeOriginal = closeWorld;
+      closeWorld = function () { return open ? closeSpiders() : closeOriginal(); };
+
+      // the search box: if the dream says "spider", the spiders come out instead of the usual search
+      document.addEventListener("submit", event => {
+        if (event.target.id !== "dreamForm") return;
+        const input = document.getElementById("dreamInput");
+        if (!/\bspiders?\b/i.test(input.value || "")) return;   // anything else: the normal search
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        input.value = ""; input.blur();
+        openSpiders();
+      }, true);
+    })();
+
+    // ---------- 26. THE MUSIC STAFF + THE SURFER ----------
+    // The ribbon of sheet music (staff.png) winds across the sky as in the R1 picture, from behind the
+    // sparkler, under the moon, down to the right edge. It ripples slowly, like a wave running along it.
+    // The surfer (surfer.png) rides it in an open stretch of sky between the space hole and the couple's
+    // cloud, so nothing covers him while he moves: he rises and falls with the ripple, leans back and
+    // forth, and leaves a spray of glitter behind his board.
+    // Both sit under the collage pieces (the moon and the clouds cover parts of them).
+    (function () {
+      const map = d3.select("#map");
+      const STAFF = { x: 786.2, y: 14.3, w: 710.1, h: 496.8 };   // where the staff sits (collage pixels; 20 lower than R1 so it passes under the clouds)
+      const SURFER = { x: 1098.5, y: 303.1, w: 57.6, h: 68.4 };  // where the surfer sits (his board on the staff)
+      const TAIL = [0.55, 0.97];       // the back of his board, inside his picture (0 to 1), where the glitter comes from
+      const SPRAY_DIR = [0.97, 0.25];  // the way the glitter flies off (behind him, to the right along the staff)
+      // the ripple
+      const STRIPS = 48;               // the staff is cut into thin columns that move up and down
+      const RIPPLE = 4;                // how high the ripple is (collage pixels)
+      const RIPPLE_LENGTH = 280;       // distance between two crests (collage pixels)
+      const RIPPLE_TIME = 4;           // seconds for a crest to travel one RIPPLE_LENGTH
+      // the surfer
+      const BOB = 3, BOB_TIME = 2.6;   // his own up and down (collage pixels, seconds)
+      const LEAN = 5, LEAN_TIME = 3.4; // his lean back and forth (degrees, seconds)
+      const SPRAY_EVERY = 70;          // milliseconds between two specks of glitter
+      const SPRAY_LIFE = 1.1;          // seconds a speck lasts
+      const FPS = 24;
+
+      const firstPiece = map.select(":scope > g.piece").node();
+      const layer = map.insert("g", () => firstPiece).attr("class", "staff-surf").style("pointer-events", "none");
+      document.head.insertAdjacentHTML("beforeend", "<style>#map g.staff-surf { transition: filter .6s; }" +
+        "#map.zoomed g.staff-surf, #map.jopen g.staff-surf { filter: brightness(.35) saturate(.6); }</style>");
+
+      // the staff, cut into columns (each one shows only its own slice of the picture)
+      const defs = map.select("defs");
+      const sw = STAFF.w / STRIPS;
+      const strips = d3.range(STRIPS).map(i => {
+        const x = STAFF.x + i * sw;
+        defs.append("clipPath").attr("id", `staffCol${i}`).attr("clipPathUnits", "userSpaceOnUse")
+          .append("rect").attr("x", x - 0.3).attr("y", STAFF.y - 40).attr("width", sw + 0.6).attr("height", STAFF.h + 80);
+        const img = layer.append("g").attr("clip-path", `url(#staffCol${i})`)
+          .append("image").attr("href", "staff.png")
+          .attr("x", STAFF.x).attr("y", STAFF.y).attr("width", STAFF.w).attr("height", STAFF.h);
+        return { img, cx: x + sw / 2 };
+      });
+      const rippleAt = (x, t) => RIPPLE * Math.sin(2 * Math.PI * (x / RIPPLE_LENGTH - t / RIPPLE_TIME));
+
+      // the glitter, then the surfer on top of it
+      const spray = layer.append("g");
+      const surfer = layer.append("image").attr("href", "surfer.png")
+        .attr("x", SURFER.x).attr("y", SURFER.y).attr("width", SURFER.w).attr("height", SURFER.h);
+      const feet = [SURFER.x + SURFER.w * 0.46, SURFER.y + SURFER.h * 0.95];  // he leans around here (the board)
+      const tail = [SURFER.x + SURFER.w * TAIL[0], SURFER.y + SURFER.h * TAIL[1]];
+      const specks = [];
+      let lastSpeck = 0;
+
+      const start = performance.now();
+      setInterval(() => {
+        if (map.classed("zoomed") || window.journeyOpen) return;   // still while a world is open
+        const now = performance.now(), t = (now - start) / 1000;
+        strips.forEach(s => s.img.attr("transform", `translate(0, ${rippleAt(s.cx, t).toFixed(2)})`));
+
+        // the surfer rides the ripple under his feet, plus his own bob and lean
+        const rise = rippleAt(feet[0], t) + BOB * Math.sin(2 * Math.PI * t / BOB_TIME);
+        const slope = (rippleAt(feet[0] + 5, t) - rippleAt(feet[0] - 5, t)) / 10;
+        const lean = Math.atan(slope) * 180 / Math.PI + LEAN * Math.sin(2 * Math.PI * t / LEAN_TIME);
+        surfer.attr("transform", `translate(0, ${rise.toFixed(2)}) rotate(${lean.toFixed(2)}, ${feet[0]}, ${feet[1]})`);
+
+        // a new speck of glitter at the back of the board
+        if (now - lastSpeck > SPRAY_EVERY) {
+          lastSpeck = now;
+          const speed = 25 + Math.random() * 30, spread = (Math.random() - 0.5) * 0.9;
+          const dx = SPRAY_DIR[0] - spread * SPRAY_DIR[1], dy = SPRAY_DIR[1] + spread * SPRAY_DIR[0];
+          const gold = Math.random() < 0.35;
+          specks.push({
+            born: now, x: tail[0] + (Math.random() - 0.5) * 8, y: tail[1] + rise + (Math.random() - 0.5) * 6,
+            vx: dx * speed, vy: dy * speed, r: 0.6 + Math.random() * 1.4,
+            el: spray.append("circle").attr("fill", gold ? "#ffe7a3" : "#ffffff")
+          });
+        }
+        for (let i = specks.length - 1; i >= 0; i--) {
+          const s = specks[i], age = (now - s.born) / 1000;
+          if (age > SPRAY_LIFE) { s.el.remove(); specks.splice(i, 1); continue; }
+          const k = age / SPRAY_LIFE;
+          s.el.attr("cx", (s.x + s.vx * age).toFixed(1)).attr("cy", (s.y + s.vy * age).toFixed(1))
+            .attr("r", s.r).attr("opacity", ((1 - k) * (0.6 + 0.4 * Math.sin(age * 25))).toFixed(2));   // fades and twinkles
+        }
+      }, 1000 / FPS);
+      ["staff.png", "surfer.png"].forEach(src => { new Image().src = src; });
+    })();
+
+    // ---------- 27. THE COUPLE'S CLOUD ----------
+    // The couple left the nebula: they now stand on a cloud of their own, low in the middle of the sky
+    // (place and size as in Noah's picture; the couple is moved in section 7b). The cloud floats very
+    // gently, rising and sinking and tipping a tiny bit, and the couple rides along with it.
+    // Their own animation (still, and the red heart when the mouse is on them) stays as it was.
+    (function () {
+      const map = d3.select("#map");
+      const CLOUD = { x: 815.3, y: 665.3, w: 171.4, h: 73.5 };   // where the cloud sits (collage pixels)
+      const FLOAT = 2.5;               // how far it rises and sinks (collage pixels)
+      const FLOAT_TIME = 5;            // seconds for one rise and sink
+      const TIP = 0.5;                 // how much it tips side to side (degrees)
+      const TIP_TIME = 7;              // seconds for one tip back and forth
+      const FPS = 20;
+
+      const couple = map.selectAll(":scope > g.piece").filter(d => d && d.name === "couple");
+      if (couple.empty()) return;
+      const base = couple.attr("transform") || "";                 // where section 7b put them
+      const cloud = map.insert("g", () => couple.node()).attr("class", "couple-cloud").style("pointer-events", "none");
+      cloud.append("image").attr("href", "couple-cloud.png")
+        .attr("x", CLOUD.x).attr("y", CLOUD.y).attr("width", CLOUD.w).attr("height", CLOUD.h)
+        .attr("filter", "url(#lift)");
+      document.head.insertAdjacentHTML("beforeend", "<style>#map g.couple-cloud { transition: filter .6s; }" +
+        "#map.zoomed g.couple-cloud:not(.lit), #map.jopen g.couple-cloud { filter: brightness(.35) saturate(.6); }</style>");
+      const cx = CLOUD.x + CLOUD.w / 2, cy = CLOUD.y + CLOUD.h / 2;
+
+      const start = performance.now();
+      setInterval(() => {
+        cloud.classed("lit", couple.classed("active"));             // stays bright while their world is open
+        if (frozenFor("couple")) return;                           // still while another world is open
+        const t = (performance.now() - start) / 1000;
+        const dy = FLOAT * Math.sin(2 * Math.PI * t / FLOAT_TIME);
+        const tip = TIP * Math.sin(2 * Math.PI * t / TIP_TIME);
+        cloud.attr("transform", `translate(0, ${dy.toFixed(2)}) rotate(${tip.toFixed(3)}, ${cx}, ${cy})`);
+        couple.attr("transform", `translate(0, ${dy.toFixed(2)}) rotate(${tip.toFixed(3)}, ${cx}, ${cy}) ${base}`);
+      }, 1000 / FPS);
+      new Image().src = "couple-cloud.png";
+    })();
+
+    // ---------- 28. THE DELOREAN (time travel) ----------
+    // Low in the sky, between the pink planet and the dream box, the DeLorean keeps travelling in time.
+    // It appears with a flash, hovers a moment, then shakes and spins its wheels (smoke), speeds off
+    // into a loop that gets tighter and smaller until it vanishes in another flash, leaving skid marks
+    // of rubber and puffs of smoke that fade away. A few seconds later it comes back.
+    // Only one picture of the car (delorean-on.png, with its lights). It sits behind the collage pieces.
+    (function () {
+      const map = d3.select("#map");
+      const SPOT = [521.8, 759.9];     // where the car hovers (its middle, collage pixels)
+      const CAR_W = 85;                // how wide the car is
+      const CAR = { src: "delorean-on.png", ratio: 0.46 };    // the car picture (height / width)
+      const LOOP = 40;                 // size of the loop it speeds into (radius, collage pixels)
+      const TURNS = 1.15;              // how many times it goes round before vanishing
+      // timing (seconds)
+      const APPEAR = 0.35, HOVER = 3.2, CHARGE = 1.0, ZOOM = 1.4, TRAILS = 2.5, WAIT = 3.5;
+      const SMOKE_EVERY = 0.05;        // seconds between two puffs of smoke
+      const SMOKE_LIFE = 1.3;          // seconds a puff lasts
+      const FIRST = 2;
+      const FPS = 30;
+
+      const firstPiece = map.select(":scope > g.piece").node();
+      const layer = map.insert("g", () => firstPiece).attr("class", "delorean").style("pointer-events", "none");
+      document.head.insertAdjacentHTML("beforeend", "<style>#map g.delorean { transition: filter .6s; }" +
+        "#map.zoomed g.delorean, #map.jopen g.delorean { filter: brightness(.35) saturate(.6); }</style>");
+      const defs = map.select("defs");
+      const glow = defs.append("radialGradient").attr("id", "timeFlash");
+      glow.append("stop").attr("offset", "0%").attr("stop-color", "#ffffff").attr("stop-opacity", 1);
+      glow.append("stop").attr("offset", "35%").attr("stop-color", "#9fe2ff").attr("stop-opacity", 0.8);
+      glow.append("stop").attr("offset", "100%").attr("stop-color", "#3a7bff").attr("stop-opacity", 0);
+
+      // soft edges for the smoke
+      defs.append("filter").attr("id", "smokeBlur").attr("x", "-50%").attr("y", "-50%").attr("width", "200%").attr("height", "200%")
+        .append("feGaussianBlur").attr("stdDeviation", 2.2);
+
+      const trails = layer.append("g");                  // the skid marks (rubber on the sky), under the car
+      const skidA = trails.append("path"), skidB = trails.append("path");
+      [skidA, skidB].forEach(p => p.attr("fill", "none").attr("stroke", "#15110f").attr("stroke-width", 3.2)
+        .attr("stroke-opacity", 0.7).attr("stroke-linecap", "round").attr("stroke-linejoin", "round"));
+      const smoke = layer.append("g").attr("filter", "url(#smokeBlur)");
+      const car = layer.append("g").style("display", "none");
+      car.append("image").attr("href", CAR.src)
+        .attr("x", -CAR_W / 2).attr("y", -CAR_W * CAR.ratio / 2).attr("width", CAR_W).attr("height", CAR_W * CAR.ratio);
+      const flash = layer.append("circle").attr("fill", "url(#timeFlash)").attr("r", 0).style("opacity", 0);
+      new Image().src = CAR.src;
+
+      // a puff of smoke: starts small at a wheel, grows, drifts up a little and fades
+      const puffs = [];
+      function puff(x, y) {
+        puffs.push({ x, y, born: performance.now(), r0: 2 + Math.random() * 3, grow: 9 + Math.random() * 9,
+          dx: (Math.random() - 0.5) * 10, dy: -6 - Math.random() * 8,
+          el: smoke.append("circle").attr("fill", d3.interpolateRgb("#cfcbd6", "#8f8a99")(Math.random())) });
+      }
+      function drawPuffs() {
+        const now = performance.now();
+        for (let i = puffs.length - 1; i >= 0; i--) {
+          const p = puffs[i], k = (now - p.born) / 1000 / SMOKE_LIFE;
+          if (k >= 1) { p.el.remove(); puffs.splice(i, 1); continue; }
+          p.el.attr("cx", (p.x + p.dx * k).toFixed(1)).attr("cy", (p.y + p.dy * k).toFixed(1))
+            .attr("r", (p.r0 + p.grow * d3.easeQuadOut(k)).toFixed(1)).attr("opacity", (0.55 * (1 - k)).toFixed(2));
+        }
+      }
+
+      // the loop: the car starts at SPOT heading up and to the left (the way its nose points) and
+      // circles round a point above-right of it, the circle getting smaller as it goes
+      const A0 = Math.atan2(0.9, -0.4);                    // where on the circle the car starts
+      const C = [SPOT[0] - LOOP * Math.cos(A0), SPOT[1] - LOOP * Math.sin(A0)];
+      const loopAt = u => {
+        const a = A0 + u * TURNS * 2 * Math.PI, r = LOOP * (1 - 0.85 * u);
+        return { x: C[0] + r * Math.cos(a), y: C[1] + r * Math.sin(a), turn: u * TURNS * 360, size: 1 - 0.85 * u };
+      };
+      const line = pts => pts.length ? "M" + pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("L") : null;
+
+      function trip() {
+        if (map.classed("zoomed") || window.journeyOpen) { setTimeout(trip, 3000); return; }   // not while a world is open
+        const start = performance.now();
+        const ptsA = [], ptsB = [];
+        let gone = null, lastPuff = 0;
+        car.style("display", null);
+        skidA.attr("d", null).style("opacity", 1); skidB.attr("d", null).style("opacity", 1);
+        const T1 = APPEAR, T2 = T1 + HOVER, T3 = T2 + CHARGE, T4 = T3 + ZOOM, T5 = T4 + TRAILS;
+        const timer = setInterval(() => {
+          const t = (performance.now() - start) / 1000;
+          let x = SPOT[0], y = SPOT[1], size = 1, turn = 0, show = true;
+          if (t < T1) {                                    // 1. it appears in a flash
+            const k = t / T1;
+            size = 1.2 - 0.2 * k; car.style("opacity", k);
+            flash.attr("cx", x).attr("cy", y).attr("r", 20 + 50 * k).style("opacity", 1 - k);
+          } else if (t < T2) {                             // 2. it hovers
+            car.style("opacity", 1); flash.style("opacity", 0);
+            y += 1.5 * Math.sin((t - T1) * 2.4);
+          } else if (t < T3) {                             // 3. it shakes harder and harder, wheels spinning in smoke
+            const k = (t - T2) / CHARGE;
+            x += (Math.random() - 0.5) * 2.5 * k; y += (Math.random() - 0.5) * 2.5 * k;
+            if (t - lastPuff > SMOKE_EVERY * 2) { lastPuff = t; puff(x + (Math.random() - 0.5) * CAR_W * 0.6, y + CAR_W * 0.17); }
+          } else if (t < T4) {                             // 4. it speeds into the loop, faster and faster
+            const u = d3.easeQuadIn((t - T3) / ZOOM), p = loopAt(u);
+            x = p.x; y = p.y; size = p.size; turn = p.turn;
+            // the skid marks come from under its wheels, with smoke
+            const rad = turn * Math.PI / 180, off = 9 * size;
+            const nx = -Math.sin(rad), ny = Math.cos(rad);
+            const a = [x - off * Math.cos(rad) + nx * 6 * size, y + 8 * size];
+            const b = [x + off * Math.cos(rad) + nx * 6 * size, y + 8 * size + ny * 2 * size];
+            ptsA.push(a); ptsB.push(b);
+            skidA.attr("d", line(ptsA)).attr("stroke-width", 3.2); skidB.attr("d", line(ptsB));
+            if (t - lastPuff > SMOKE_EVERY) { lastPuff = t; puff(...(Math.random() < 0.5 ? a : b)); }
+          } else if (t < T5) {                             // 5. gone in a flash; the skid marks fade
+            show = false;
+            if (gone === null) gone = loopAt(1);
+            const k = (t - T4) / TRAILS;
+            flash.attr("cx", gone.x).attr("cy", gone.y).attr("r", 10 + 40 * Math.min(1, k * 4))
+              .style("opacity", Math.max(0, 1 - k * 4));
+            skidA.style("opacity", 1 - k); skidB.style("opacity", 1 - k);
+          } else {
+            clearInterval(timer);
+            car.style("display", "none"); flash.style("opacity", 0);
+            skidA.attr("d", null); skidB.attr("d", null);
+            setTimeout(trip, WAIT * 1000);
+            return;
+          }
+          drawPuffs();
+          car.style("display", show ? null : "none")
+            .attr("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${turn.toFixed(1)}) scale(${size.toFixed(3)})`);
+        }, 1000 / FPS);
+      }
+      setTimeout(trip, FIRST * 1000);
+    })();
+
+    // ---------- 29. THE ASTRONAUT ----------
+    // An astronaut floats in the middle of the sky, as in Noah's picture. Weightless: he drifts very
+    // slowly up and down and side to side, and turns a little one way and the other.
+    // He is tinted with the blue of the night sky, a bit see-through and without a paper shadow,
+    // so he looks like he is out there in space rather than pasted on top.
+    // He sits behind the collage pieces.
+    (function () {
+      const map = d3.select("#map");
+      const ASTRO = { x: 746.2, y: 499.3, w: 88.6, h: 72.1 };   // where he floats (collage pixels)
+      const SEE_THROUGH = 0.85;                // 1 = solid
+      const TINT = [0.62, 0.66, 0.92];         // how much red, green and blue of his own colours stay (bluer = more like the sky)
+      const DRIFT_Y = 4, DRIFT_Y_TIME = 6.5;   // up and down (collage pixels, seconds)
+      const DRIFT_X = 3, DRIFT_X_TIME = 9;     // side to side
+      const TURN = 4, TURN_TIME = 11;          // how much he turns (degrees, seconds)
+      const FPS = 20;
+
+      const firstPiece = map.select(":scope > g.piece").node();
+      const layer = map.insert("g", () => firstPiece).attr("class", "astronaut").style("pointer-events", "none");
+      document.head.insertAdjacentHTML("beforeend", "<style>#map g.astronaut { transition: filter .6s; }" +
+        "#map.zoomed g.astronaut, #map.jopen g.astronaut { filter: brightness(.35) saturate(.6); }</style>");
+      // the tint: his colours pushed toward the deep blue of the sky
+      map.select("defs").append("filter").attr("id", "spaceTint").append("feColorMatrix").attr("type", "matrix")
+        .attr("values", `${TINT[0]} 0 0 0 0.02  0 ${TINT[1]} 0 0 0.03  0 0 ${TINT[2]} 0 0.08  0 0 0 1 0`);
+      const astro = layer.append("image").attr("href", "astronaut.png")
+        .attr("x", ASTRO.x).attr("y", ASTRO.y).attr("width", ASTRO.w).attr("height", ASTRO.h)
+        .attr("filter", "url(#spaceTint)").style("opacity", SEE_THROUGH);
+      const cx = ASTRO.x + ASTRO.w / 2, cy = ASTRO.y + ASTRO.h / 2;
+      const start = performance.now();
+      setInterval(() => {
+        if (map.classed("zoomed") || window.journeyOpen) return;   // still while a world is open
+        const t = (performance.now() - start) / 1000;
+        const dx = DRIFT_X * Math.sin(2 * Math.PI * t / DRIFT_X_TIME);
+        const dy = DRIFT_Y * Math.sin(2 * Math.PI * t / DRIFT_Y_TIME + 1);
+        const r = TURN * Math.sin(2 * Math.PI * t / TURN_TIME);
+        astro.attr("transform", `translate(${dx.toFixed(2)}, ${dy.toFixed(2)}) rotate(${r.toFixed(2)}, ${cx}, ${cy})`);
+      }, 1000 / FPS);
+    })();
+
+    // ---------- 30. NEW YORK + SPIDER-MAN ----------
+    // A slice of the New York skyline rises from the bottom edge, behind the dream box, with
+    // Spider-Man clinging to the side of a tower, as in Noah's picture. Both sit behind the collage
+    // pieces and behind the DeLorean (so its loop never hides behind the buildings).
+    (function () {
+      const map = d3.select("#map");
+      const CITY = { x: 579, y: 563.5, w: 177.1, h: 333.5 };     // the skyline (collage pixels; its bottom is the screen's bottom)
+      const SPIDEY = { x: 589, y: 681.8, w: 58.2, h: 90.2 };     // Spider-Man on the tower
+
+      const below = map.select(":scope > g.delorean").node() || map.select(":scope > g.piece").node();
+      const layer = map.insert("g", () => below).attr("class", "nyc").style("pointer-events", "none");
+      document.head.insertAdjacentHTML("beforeend", "<style>#map g.nyc { transition: filter .6s; }" +
+        "#map.zoomed g.nyc, #map.jopen g.nyc { filter: brightness(.35) saturate(.6); }</style>");
+      layer.append("image").attr("href", "ny-city.png")
+        .attr("x", CITY.x).attr("y", CITY.y).attr("width", CITY.w).attr("height", CITY.h);
+      layer.append("image").attr("href", "spiderman.png")
+        .attr("x", SPIDEY.x).attr("y", SPIDEY.y).attr("width", SPIDEY.w).attr("height", SPIDEY.h)
+        .attr("filter", "url(#lift)");
+    })();
+
+    // ---------- 21. THE SHOOTING STAR ----------
+    // Every 20 seconds a star comes in from the bottom-right corner and crosses the sky up and to the
+    // left, as in Noah's key frames (path_1, path_6, path_7). Its trail is painted on the sky and does
+    // NOT move: it appears behind the star as the star passes, so it always reaches from the corner to
+    // the star. It stays whole until the star has left the screen, and then it fades away along the
+    // way the star went, from the beginning (the corner) to the end (top left).
+    // shooting-trail.png = the whole trail, shooting-star-head.png = the star. Both sit BEHIND the collage.
+    (function () {
+      const map = d3.select("#map");
+      const TRAIL = { x: 156.8, y: -37, w: 1256.3, h: 930.3 };   // the whole trail, as in the key frames
+      const STAR_W = 69.2;                                       // size of the star
+      const A = [1507.1, 937.0];       // where the star starts (just off screen, bottom right)
+      const B = [195.1, -41.9];        // where it ends (just off screen, top left)
+      const CROSS = 3.5;               // seconds for the star to cross
+      const HOLD = 0.4;                // seconds the whole trail stays after the star has gone
+      const FADE = 2.2;                // seconds for the trail to fade away, from the corner to the end
+      const FRONT = 30;                // how soft the trail's front is, right behind the star (collage pixels)
+      const SOFT = 350;                // how soft the fading edge is while it disappears (collage pixels)
+      const WIDTH = 0.26;              // how wide the trail is (1 = as drawn). At 0.26 it is never wider than the star
       const EVERY = 20, FIRST = 9;     // seconds between stars, and before the first one
 
-      const at = d => [STAR[0] + DIR[0] * d, STAR[1] + DIR[1] * d];   // a point on the way (d = 0: the R1 spot)
-      const A = at(-BEFORE), B = at(AFTER), TOTAL = BEFORE + AFTER;
+      const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      const ANGLE = Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI;   // the way the star goes, in degrees
+      const at = d => [A[0] + (B[0] - A[0]) * d / L, A[1] + (B[1] - A[1]) * d / L];   // d = distance from A
       const layer = map.insert("g", ":first-child").attr("class", "shooting").style("pointer-events", "none");
-      // a mask that stays still on the sky: it only lets the trail show over the stretch already crossed
+      document.head.insertAdjacentHTML("beforeend", "<style>#map g.shooting { transition: filter .6s; }" +
+        "#map.zoomed g.shooting, #map.jopen g.shooting { filter: brightness(.35) saturate(.6); }</style>");
+
+      // a mask that stays still on the sky. Along the star's way it is: hidden (already faded) | soft edge |
+      // shown | soft front | hidden (where the star has not been yet)
       const defs = map.select("defs");
       const grad = defs.append("linearGradient").attr("id", "starWake").attr("gradientUnits", "userSpaceOnUse")
         .attr("x1", A[0]).attr("y1", A[1]).attr("x2", B[0]).attr("y2", B[1]);
-      const stop0 = grad.append("stop").attr("stop-color", "#000");
-      const stop1 = grad.append("stop").attr("stop-color", "#fff");
+      const stops = ["#000", "#fff", "#fff", "#000"].map(c => grad.append("stop").attr("stop-color", c));
       defs.append("mask").attr("id", "starWakeMask").attr("maskUnits", "userSpaceOnUse")
         .attr("x", -400).attr("y", -400).attr("width", 2300).attr("height", 1700)
         .append("rect").attr("x", -400).attr("y", -400).attr("width", 2300).attr("height", 1700).attr("fill", "url(#starWake)");
       const all = layer.append("g").style("display", "none");
-      const wake = all.append("g").attr("mask", "url(#starWakeMask)");          // still: the mask
-      const trail = wake.append("image").attr("href", "starlight-trail.png")     // moves with the star
-        .attr("x", TRAIL.x).attr("y", TRAIL.y).attr("width", TRAIL.w).attr("height", TRAIL.h);
-      const star = all.append("image").attr("href", "starlight-star.png")
-        .attr("x", STAR[0] - STAR_W / 2).attr("y", STAR[1] - STAR_W / 2).attr("width", STAR_W).attr("height", STAR_W);
-      ["starlight-trail.png", "starlight-star.png"].forEach(src => { new Image().src = src; });
+      all.append("g").attr("mask", "url(#starWakeMask)")
+        .append("image").attr("href", "shooting-trail.png")
+        .attr("x", TRAIL.x).attr("y", TRAIL.y).attr("width", TRAIL.w).attr("height", TRAIL.h)
+        // squeezed sideways onto the star's way, so it is only as wide as the star
+        .attr("transform", `translate(${A[0]},${A[1]}) rotate(${ANGLE}) scale(1,${WIDTH}) rotate(${-ANGLE}) translate(${-A[0]},${-A[1]})`);
+      const star = all.append("image").attr("href", "shooting-star-head.png")
+        .attr("x", -STAR_W / 2).attr("y", -STAR_W / 2).attr("width", STAR_W).attr("height", STAR_W);
+      ["shooting-trail.png", "shooting-star-head.png"].forEach(src => { new Image().src = src; });
+
+      // show the trail between "tail" and "head" (distances from A)
+      const clamp = x => Math.max(0, Math.min(1, x / L));
+      function showTrail(tail, head) {
+        const o = [clamp(tail - SOFT), clamp(tail), clamp(head - FRONT), clamp(head)];
+        for (let i = 1; i < 4; i++) o[i] = Math.max(o[i], o[i - 1]);       // keep them in order
+        stops.forEach((s, i) => s.attr("offset", o[i]));
+      }
 
       function fly() {
         if (map.classed("zoomed") || window.journeyOpen) { setTimeout(fly, 3000); return; }   // not while a world is open
         const start = performance.now();
         all.style("display", null);
         function step(now) {
-          const t = (now - start) / 1000 / DURATION;
-          if (t >= 1) { all.style("display", "none"); setTimeout(fly, Math.max(0, EVERY - DURATION) * 1000); return; }
-          const d = -BEFORE + TOTAL * d3.easeSinInOut(t);            // where the star is (distance from the R1 spot)
-          const P = at(d);
-          // star and trail follow the star's point, shrunk around it
-          const move = `translate(${P[0].toFixed(1)}, ${P[1].toFixed(1)}) scale(${SIZE}) translate(${-STAR[0]}, ${-STAR[1]})`;
-          trail.attr("transform", move); star.attr("transform", move);
-          // the trail shows only from its old end ("tail") up to the star
-          const tail = Math.max(-BEFORE, d - LENGTH);
-          const f = x => Math.max(0, Math.min(1, (x + BEFORE) / TOTAL));
-          stop0.attr("offset", f(tail));
-          stop1.attr("offset", Math.max(f(tail), f(Math.min(d, tail + SOFT))));
-          const fadeIn = Math.min(1, t * DURATION / 0.25);
-          const fadeOut = d <= 0 ? 1 : Math.max(0, 1 - d / AFTER);
-          all.style("opacity", (fadeIn * fadeOut).toFixed(3));
+          const t = (now - start) / 1000;
+          if (t < CROSS) {                                   // 1. the star crosses and the trail appears behind it
+            const d = L * t / CROSS;
+            const P = at(d);
+            star.style("display", null).attr("transform", `translate(${P[0].toFixed(1)}, ${P[1].toFixed(1)})`);
+            showTrail(-SOFT * 2, d);
+          } else if (t < CROSS + HOLD) {                     // 2. the star is gone, the whole trail stays
+            star.style("display", "none");
+            showTrail(-SOFT * 2, L + FRONT);
+          } else if (t < CROSS + HOLD + FADE) {              // 3. it fades from the corner to the end
+            const k = (t - CROSS - HOLD) / FADE;
+            showTrail((L + SOFT * 2) * d3.easeSinIn(k), L + FRONT);
+          } else {
+            all.style("display", "none");
+            setTimeout(fly, Math.max(0, EVERY - t) * 1000);
+            return;
+          }
           requestAnimationFrame(step);
         }
         requestAnimationFrame(step);
