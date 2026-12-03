@@ -491,7 +491,16 @@
                            background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); }
     #about .abody { overflow-y: auto; padding-right: 22px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent;
                     font: 13px/1.6 Georgia, serif; color: rgba(255,255,255,.86); text-shadow: 0 1px 4px rgba(0,0,0,.35); }
-    #about .lead { font-size: 16px; line-height: 1.45; color: #fff; margin-top: 0; }
+    /* the logo: the ransom-note letters from the intro, like a game's logo on its info screen */
+    #about .logo { display: flex; flex-direction: column; gap: 4px; }
+    #about .logo small { font: 10.5px "Courier New", monospace; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.6); text-shadow: none; }
+    #about .logo .letters { display: flex; align-items: center; gap: 1px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.45)); }
+    #about .logo img { display: block; }
+    /* the thesis in a warm dialogue box (like a Nintendo speech bubble) */
+    #about .lead { font-size: 15.5px; line-height: 1.5; color: #fff; margin: 4px 0 6px; padding: 14px 16px; border-radius: 16px;
+                   background: linear-gradient(180deg, rgba(255,240,205,.16), rgba(255,240,205,.06));
+                   border: 1px solid rgba(255,236,190,.5);
+                   box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), 0 0 22px rgba(255,226,170,.18); }
     #about h4 { font: 10.5px "Courier New", monospace; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6);
                 margin: 18px 0 6px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.18); }
     #about p { margin: 0 0 8px; }
@@ -541,7 +550,7 @@
       <p><span class="nm">Jawad Alsalem</span><a href="mailto:jma2299@columbia.edu">jma2299@columbia.edu</a></p>
       <p><span class="nm">Noah Rochelin</span><a href="mailto:ndr2144@columbia.edu">ndr2144@columbia.edu</a></p>
     </div>
-    <div id="about"><div class="rhead"><span>About Dreamtales</span><button type="button" id="aboutClose" aria-label="Close">&times;</button></div><div class="abody">
+    <div id="about"><div class="rhead"><span class="logo" role="img" aria-label="About Dreamtales"><small>about</small><span class="letters"><img src="title2-0.png" alt="" style="height:32px;transform:rotate(-6deg)"><img src="title2-1.png" alt="" style="height:30px;transform:rotate(4deg)"><img src="title2-2.png" alt="" style="height:30px;transform:rotate(-3deg)"><img src="title2-3.png" alt="" style="height:31px;transform:rotate(5deg)"><img src="title2-4.png" alt="" style="height:28px;transform:rotate(-4deg)"><img src="title2-5.png" alt="" style="height:35px;transform:rotate(3deg)"><img src="title2-6.png" alt="" style="height:26px;transform:rotate(-5deg)"><img src="title2-7.png" alt="" style="height:30px;transform:rotate(4deg)"><img src="title2-8.png" alt="" style="height:32px;transform:rotate(-3deg)"><img src="title2-9.png" alt="" style="height:29px;transform:rotate(6deg)"></span></span><button type="button" id="aboutClose" aria-label="Close">&times;</button></div><div class="abody">
       <p class="lead">Dreamtales is a visual companion to DreamBank. It lets anyone explore what people dream about, helps researchers see trends with joy, and invites visitors to take part and expand the archive by adding their own dream out there, in the sky.</p>
       <h4>The study</h4>
       <p><b>DreamBank</b> is a collection of more than 20,000 dream reports gathered by <b>Adam Schneider</b> and <b>G. William Domhoff</b>
