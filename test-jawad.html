@@ -4280,13 +4280,33 @@
         og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(0.12, t + 0.4); og.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
         o.connect(og); og.connect(out); o.start(t); o.stop(t + 2.3);
       }
-      const PENTA = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95];   // D-major pentatonic, climbing (one per letter)
-      function bloom(t) {                                // the warm chord when the controls arrive (Dmaj9)
-        [50, 57, 62, 66, 69, 76].forEach((m, k) => bell(m, t + k * 0.06, 0.07 - k * 0.006, 4.5, (k - 2.5) * 0.2));
+      // the intro now speaks with the ambient's own voices (ambient-gris.js), in its key (D minor / Dm9):
+      // the rocket = the harp run of "flying", each letter = the soft tuned star "tok" climbing the D-minor
+      // pentatonic (every third one adds the celesta twinkle of "sky"), the arrival = the sung breath of "love"
+      // over a quiet Dm9 chord. Same instruments, same room, same key as the music that follows.
+      let eng = null;
+      try { eng = GrisAmbient.create(ac, out, "atmos"); } catch (e) {}
+      const DM9 = [50, 57, 62, 65, 69, 76];                // D A D F A E
+      function bloomDm9(t) { DM9.forEach((m, k) => bell(m, t + k * 0.09, 0.035 - k * 0.003, 5.5, (k - 2.5) * 0.2)); }
+      function rocket(t) {
+        if (eng) eng.star("flying", 0, t, -0.3, "bloom");
+        const o = ac.createOscillator(), og = ac.createGain(); o.type = "sine";   // a soft low swell under it
+        o.frequency.setValueAtTime(73.42, t); o.frequency.exponentialRampToValueAtTime(110, t + 2.2);
+        og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(0.05, t + 0.6); og.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+        o.connect(og); og.connect(out); og.connect(rev); o.start(t); o.stop(t + 2.7);
       }
-      addEventListener("dt-rocket", () => { if (live()) whoosh(ac.currentTime + 0.02); });
-      addEventListener("dt-letter", e => { if (live()) bell(PENTA[e.detail % PENTA.length], ac.currentTime + 0.01, 0.16, 2.2, (e.detail - 4.5) * 0.15); });
-      addEventListener("dt-intro-done", () => { if (live()) bloom(ac.currentTime + 0.05); });
+      function letter(i, t) {
+        if (!eng) return;
+        eng.star("none", 0, t, (i - 4.5) * 0.15, "touch", 0.85, i / 9, i);          // the star "tok", climbing
+        if (i % 3 === 2) eng.star("sky", Math.min(3, i / 3 | 0), t + 0.04, (i - 4.5) * 0.15, "bloom");
+      }
+      function arrival(t) { if (eng) eng.star("love", 1, t, 0, "bloom"); bloomDm9(t + 0.1); }
+      addEventListener("dt-rocket", () => { if (live()) rocket(ac.currentTime + 0.02); });
+      addEventListener("dt-letter", e => { if (live()) letter(e.detail, ac.currentTime + 0.01); });
+      addEventListener("dt-intro-done", () => {
+        if (live()) arrival(ac.currentTime + 0.05);
+        setTimeout(() => { out.gain.setTargetAtTime(0, ac.currentTime, 1.5); setTimeout(() => ac.close(), 6000); }, 6000);   // then it steps aside
+      });
     })();
   </script>
 </body>
