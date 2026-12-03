@@ -456,6 +456,14 @@
     body.awaiting #enter { opacity: 1; animation: enterPulse 2.4s ease-in-out infinite; }
     @keyframes enterPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
     body.awaiting #starsky, body.awaiting #map { cursor: pointer; }
+    /* EXPLORE vs INFO (like the Switch: content tiles vs small system buttons):
+       the worlds + Dreamers in the warm serif on the left; Contact / About as small spaced typewriter capitals on the right */
+    #cats #dreamersBtn { position: static !important; margin-left: 6px; padding-left: 16px !important; border-left: 1px solid #cfc9bf !important;
+                         border-radius: 0 !important; font: inherit; }
+    html.dark #cats #dreamersBtn { border-left-color: #3a3631 !important; }
+    body.full #cats #dreamersBtn { border-left: 0 !important; border-radius: 999px !important; padding-left: 13px !important; }
+    #contactBtn, #aboutBtn { top: 3px !important; font: 10.5px "Courier New", monospace !important; letter-spacing: .16em; text-transform: uppercase; }
+    #aboutBtn { right: 62px !important; } #contactBtn { right: 136px !important; }
     /* ABOUT: the same floating glass, on the right */
     #aboutBtn { position: absolute; right: 148px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
                 font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
@@ -4176,6 +4184,10 @@
         document.getElementById("aboutBtn").dataset.label = "About";
       };
       label(); setTimeout(label, 1500);
+      // Dreamers is a way to explore: it joins the worlds on the left, after a thin divider
+      const moveDreamers = () => { const c = document.getElementById("cats"), d = document.getElementById("dreamersBtn");
+        if (c && d && c.children.length && d.parentNode !== c) c.appendChild(d); };
+      moveDreamers(); setTimeout(moveDreamers, 1500);
       // the hint under an open dream: the first 4 times, for a few seconds
       const hint = document.getElementById("hint");
       let seen = 0; try { seen = +localStorage.getItem("dreamtales-hints") || 0; } catch (e) {}
