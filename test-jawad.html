@@ -4160,6 +4160,11 @@
       const sound = document.getElementById("sound");
       const icon = () => { sound.innerHTML = '<span class="ico">&#9835;</span><span class="bars"><i></i><i></i><i></i></span>'; };
       icon(); sound.addEventListener("click", () => setTimeout(icon, 0));
+      // the sound is ON by default: start the ambient right away; if the browser holds it back until the
+      // visitor interacts, it begins with their first click or key press (the button already shows "on")
+      setTimeout(() => { if (typeof soundOn !== "undefined" && !soundOn) sound.click(); }, 0);
+      const wakeAudio = () => { if (typeof audio !== "undefined" && audio && audio.ac.state !== "running" && soundOn) audio.ac.resume(); };
+      ["click", "keydown", "touchstart", "pointerdown"].forEach(ev => addEventListener(ev, wakeAudio, { capture: true }));
       // a soft "tok" when you move onto a control (the star-touch sound: tuned to the chord, quiet), like a console menu
       let lastTick = 0;
       function tick(el) {
