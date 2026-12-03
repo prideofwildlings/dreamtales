@@ -2053,6 +2053,7 @@
         if (hovered < 0) return;
         const i = hovered;
         d3.select("#note").style("display", "none");
+        if (typeof openFull === "function") { openFull(i); return; }
         getDream(i).then(d => {
           const body = escapeHTML(d[0]);
           showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
@@ -2065,6 +2066,7 @@
       if (groupK >= 0) { if (hovered >= 0) { groupCur = groupList.indexOf(hovered); showCard(); d3.select("#note").style("display", "none"); } return; }
       if (hovered < 0) return;
       const i = hovered;
+      if (typeof openFull === "function") { openFull(i); return; }   // the page with the dreamer's face and name
       getDream(i).then(d => {
         const title = st[i] < 0 ? "An everyday dream" : `A dream of ${themes[st[i]].label}`;
         const body = escapeHTML(d[0]);
