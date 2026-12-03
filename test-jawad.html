@@ -2403,7 +2403,22 @@
         hoverLayers.set(g, recs);
       });
     }
+    // the pictures inside the named pieces too (the UFO and goats on the planets, the dragon's wings...):
+    // where they are painted, the stars behind them stay silent and can't be picked
+    const pieceRecs = new Map();
+    function collectPieceImages() {
+      svg.node().querySelectorAll(":scope > g.piece").forEach(g => {
+        const recs = [...g.querySelectorAll("image")].map(img => ({ img, alpha: null }));
+        recs.forEach(r => readPixels(r.img, r));
+        pieceRecs.set(g, recs);
+      });
+      svg.node().querySelectorAll(":scope > g." + NOAH_LAYERS.join(", :scope > g.")).forEach(g => {   // pictures added later (DeLorean lights...)
+        const have = new Set((hoverLayers.get(g) || []).map(r => r.img));
+        g.querySelectorAll("image").forEach(img => { if (!have.has(img)) { const r = { img, alpha: null }; readPixels(img, r); (hoverLayers.get(g) || []).push(r); } });
+      });
+    }
     addEventListener("load", () => setTimeout(collectLayers, 300));
+    addEventListener("load", () => setTimeout(collectPieceImages, 1200));
     function solidAt(rec, cx, cy) {                       // is this image painted under the mouse?
       const img = rec.img;
       if (!rec.alpha || getComputedStyle(img).display === "none") return false;
@@ -2759,6 +2774,8 @@
         const inJourney = journeyGroups && journeyGroups.includes(g);
         if (g.classList && g.classList.contains("piece")) {
           if (hitPiece(g, event.clientX, event.clientY)) { setLit(inJourney ? journeyGroups : null); return !!inJourney; }
+          const pr = pieceRecs.get(g);
+          if (pr && pr.some(r => solidAt(r, event.clientX, event.clientY))) { setLit(null); return true; }   // e.g. the UFO: covers the stars
           continue;
         }
         const recs = hoverLayers.get(g);
