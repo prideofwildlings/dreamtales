@@ -210,6 +210,11 @@
     #map .piece-added image { transform-box: fill-box; transform-origin: center; transition: transform .25s; }
     #map .piece-added.hl image { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
     #map .piece.hl .art { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
+    /* Noah's new pieces lift the same way (the whole piece, on top of its own animation) */
+    html #map > g:is(.corner, .castle-r1, .staff-surf, .nyc, .delorean, .astronaut, .couple-cloud, .garden, .fish-school, .shooting) {
+      transform-box: fill-box; transform-origin: center; transition: translate .25s, rotate .25s, scale .25s, filter .6s; }
+    html #map > g:is(.corner, .castle-r1, .staff-surf, .nyc, .delorean, .astronaut, .couple-cloud, .garden, .fish-school, .shooting).hl {
+      translate: -4px -8px; rotate: -1.5deg; scale: 1.04; }
     #map.journey-hover { cursor: pointer; }
     /* the Journeys cluster opened: same look as an opened piece (cluster bright, the rest darker, title in the middle) */
     #map.grouped.jopen .piece, #map.grouped.jopen .piece-added, #map.grouped.jopen .piece-whale { opacity: 1; filter: brightness(.3) saturate(.6); }
@@ -2208,6 +2213,7 @@
     // Named pieces already lift (their own hover). Added images, the whale and the stairs get the same
     // feeling here; we test the actual pixels (not the image box), so only the drawn part reacts.
     const hoverLayers = new Map();   // group -> [{ img, alpha }]
+    const NOAH_LAYERS = ["corner", "castle-r1", "staff-surf", "nyc", "delorean", "astronaut", "couple-cloud", "garden", "fish-school", "shooting"];
     function readPixels(img, rec) {
       const href = img.getAttribute("href"); if (!href) return;
       const im = new Image();
@@ -2223,7 +2229,9 @@
       im.src = href;
     }
     function collectLayers() {
-      svg.node().querySelectorAll(":scope > g.piece-added, :scope > g.piece-whale, :scope > g.stairs").forEach(g => {
+      // (Noah's new pieces are on the list too: the corner, the castle, the staff, New York, the DeLorean,
+      //  the astronaut, the couple's cloud, the garden, the fish and the shooting star)
+      svg.node().querySelectorAll(":scope > g.piece-added, :scope > g.piece-whale, :scope > g.stairs, :scope > g." + NOAH_LAYERS.join(", :scope > g.")).forEach(g => {
         const recs = [...g.querySelectorAll("image")].map(img => ({ img, alpha: null }));
         recs.forEach(r => readPixels(r.img, r));
         hoverLayers.set(g, recs);
@@ -2252,11 +2260,12 @@
       [].concat(lit || []).forEach(n => n.classList.remove("hl"));
       lit = g;
       [].concat(g || []).forEach(n => n.classList.add("hl"));
-      const isJourney = !!g && g === journeyGroups;
-      svg.classed("journey-hover", isJourney);
-      if (isJourney) d3.select("#message").html(`<span class="h">Dreams of Journeys</span>`);
+      // a cluster that opens a world (the Little Prince cluster = Journeys, Noah's garden = Fear)
+      const cl = g && clusters.find(c => c.nodes === g);
+      svg.classed("journey-hover", !!cl);
+      if (cl) d3.select("#message").html(`<span class="h">Dreams of ${cl.world}</span>`);
       else if (wasJourney) d3.select("#message").text(restMessage);
-      wasJourney = isJourney;
+      wasJourney = !!cl;
     }
     let wasJourney = false;
     // the Little Prince cluster (planets, paper plane, moon rock with the fox, the reaching prince, the printed page, the crown)
@@ -2264,34 +2273,45 @@
     const JOURNEY = ["planets", "83d789dfc19de3ad2c71356b60010249", "8636b0fea53bdbef9945414e03c6c44d", "d4fbfbfddb4061c1d44f511c70638752",
                      "502501b39f1938cd1a23cc3c5c654b1f", "40e980ec852156d6c79ddc5f03e580e0", "a485352942270a9560e658d417f3c74c"];
     let journeyGroups = null;
+    // Noah's garden corner (flowers, "Beware! Ogres" sign, grass, butterflies) is one piece too: it opens the "Fear" world
+    let fearGroups = null;
+    const clusters = [];                                  // [{ world, nodes }]
     function findJourney() {
       journeyGroups = JOURNEY.map(n => n === "planets"
         ? pieces.filter(d => d.name === "planets").node()
         : (document.querySelector(`image[href$="${n}.png"]`) || {}).closest?.(".piece-added")).filter(Boolean);
+      fearGroups = [...svg.node().querySelectorAll(":scope > g.garden")];
+      clusters.length = 0;
+      clusters.push({ world: "Journeys", nodes: journeyGroups }, { world: "Fear", nodes: fearGroups });
     }
     addEventListener("load", () => setTimeout(findJourney, 350));
     window.journeyOpen = false;
-    function openJourney() {
-      const gi = worldGroups.findIndex(g => g.name === "Journeys"), g = worldGroups[gi];
-      const keep = journeyGroups.slice();
+    let openCluster = null;
+    function openJourney(cl) {
+      cl = cl || clusters[0];
+      const gi = worldGroups.findIndex(g => g.name === cl.world), g = worldGroups[gi];
+      const keep = cl.nodes.slice();
       selectWorld(gi);
       window.journeyOpen = true;
+      openCluster = cl;
       groupCur = -1;                                      // no "current dream" ring: here you press a star to read it
       keep.forEach(n => n.classList.add("keep"));
       svg.classed("jopen", true); d3.select("body").classed("jopen", true);
       veil.interrupt().attr("opacity", 0);
       d3.select("#back").style("display", "block");
-      d3.select("#message").html(`<span class="t">Journeys</span><span class="s">${g.count.toLocaleString()} of ${N.toLocaleString()} dreams (${(100 * g.count / N).toFixed(1)}%)</span>`);
+      d3.select("#message").html(`<span class="t">${cl.world}</span><span class="s">${g.count.toLocaleString()} of ${N.toLocaleString()} dreams (${(100 * g.count / N).toFixed(1)}%)</span>`);
     }
     function endJourney() {
       window.journeyOpen = false;
-      (journeyGroups || []).forEach(n => n.classList.remove("keep"));
+      clusters.forEach(c => c.nodes.forEach(n => n.classList.remove("keep")));
+      openCluster = null;
       svg.classed("jopen", false); d3.select("body").classed("jopen", false);
       d3.select("#back").style("display", "none");
       d3.select("#message").text(restMessage);
     }
     svg.on("click.journey", () => {
-      if (lit && lit === journeyGroups && groupK < 0 && !svg.classed("zoomed")) openJourney();
+      const cl = lit && clusters.find(c => c.nodes === lit);
+      if (cl && groupK < 0 && !svg.classed("zoomed")) openJourney(cl);
     });
 
     // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
@@ -2387,7 +2407,8 @@
           continue;
         }
         const recs = hoverLayers.get(g);
-        if (recs && recs.some(r => solidAt(r, event.clientX, event.clientY))) { setLit(inJourney ? journeyGroups : g); return !g.classList.contains("stairs"); }
+        const inFear = fearGroups && fearGroups.includes(g);
+        if (recs && recs.some(r => solidAt(r, event.clientX, event.clientY))) { setLit(inJourney ? journeyGroups : inFear ? fearGroups : g); return !g.classList.contains("stairs"); }
       }
       setLit(null); return false;
     }
