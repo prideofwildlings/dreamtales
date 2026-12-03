@@ -1355,8 +1355,66 @@
         // the nearest universe leads; neighbours blend in only near the borders
         for (const id in near) { const v = near[id] ** 3 / sum * Math.min(1, top * 1.25); if (v > 0.03) w[id] = v; }
       }
-      audio.eng.setRegions(w);
+      // (the region sounds, horns, streams, crickets... are switched off on this page: too busy)
+      audio.eng.setRegions({});
+      tintTo(w);
     }, 150);
+
+    // ---- THE TINT: a soft tone that changes colour with the area under the cursor ----
+    // Instead of the region sounds: one quiet, slowly gliding pair of notes, always taken from the chord
+    // the ambient is playing (so it never clashes with the stars or the pads). Each area only changes its
+    // colour: low and dark near fear dreams, warm in the middle for everyday / love, high and airy near
+    // the sky, the moon and flying. Over a collage piece it gets softer. It fades in and out slowly.
+    const TINT_VOLUME = 0.010;           // how loud the tint is at most (keep it tiny)
+    // theme -> [register (0 = middle, + higher, - lower), brightness in Hz]
+    const TINT = { house: [0, 650], family: [0, 700], school: [0, 750], none: [0, 650],
+                   travel: [1, 1000], water: [1, 900], castle: [1, 950],
+                   love: [1, 1200], dance: [2, 1400],
+                   chase: [-1, 520], death: [-1, 430], fire: [-1, 560], storm: [-1, 420],
+                   animals: [0, 800], monsters: [-1, 600], aliens: [1, 950], dragons: [-1, 580],
+                   flying: [2, 2000], falling: [1, 1600], sky: [2, 2300], moon: [2, 1900] };
+    let tint = null;
+    function makeTint() {
+      const ac = audio.ac, lp = ac.createBiquadFilter(), g = ac.createGain(), pan = ac.createStereoPanner();
+      lp.type = "lowpass"; lp.frequency.value = 800; lp.Q.value = 0.3; g.gain.value = 0;
+      lp.connect(g); g.connect(pan); pan.connect(audio.eng.master);
+      const oscs = [0, 1, 2, 3].map(k => {                 // two notes, each a slightly detuned pair = soft and wide
+        const o = ac.createOscillator(); o.type = "triangle"; o.detune.value = k % 2 ? 5 : -5;
+        const og = ac.createGain(); og.gain.value = k < 2 ? 0.6 : 0.4; o.connect(og); og.connect(lp); o.start(); return o;
+      });
+      const wob = ac.createOscillator(), wobAmt = ac.createGain();   // a very slow breathing in the volume
+      wob.frequency.value = 0.13; wobAmt.gain.value = 0.25; wob.connect(wobAmt); wob.start();
+      return { lp, g, pan, oscs, wob, wobAmt, m: [57, 64] };
+    }
+    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+    function chordPair(reg) {                              // two notes of the playing chord near the register
+      const c = audio.eng.currentChord(), target = 57 + reg * 6;
+      const all = [];
+      for (let m = 36; m < 90; m++) if (c.pcs.includes(((m % 12) + 12) % 12)) all.push(m);
+      all.sort((a, b) => Math.abs(a - target) - Math.abs(b - target));
+      const a = all[0], b = all.find(m => m > a + 2 && m < a + 9) || a + 7;
+      return [a, b];
+    }
+    function tintTo(w) {
+      if (!tint) tint = makeTint();
+      const ac = audio.ac, t = ac.currentTime;
+      // the area's colour = the weighted mix of the nearby themes
+      let sum = 0, reg = 0, hz = 0, px = 0;
+      for (const id in w) { const v = w[id], c = TINT[id] || [0, 800]; sum += v; reg += c[0] * v; hz += c[1] * v; }
+      if (cursor) px = cursor[0] / W * 1.4 - 0.7;
+      const level = Math.min(1, sum);
+      if (sum > 0) { reg = Math.round(reg / sum); hz /= sum; } else { reg = 0; hz = 700; }
+      const onPiece = !!lit || (typeof svg !== "undefined" && svg.classed("zoomed") && focusK < 0);
+      const vol = (cursor || focusK >= 0) ? TINT_VOLUME * (0.25 + 0.75 * level) * (onPiece ? 0.55 : 1) : 0;
+      tint.g.gain.setTargetAtTime(vol, t, 1.4);              // slow: it eases in and out, never pops
+      tint.lp.frequency.setTargetAtTime(hz * (onPiece ? 0.75 : 1), t, 1.2);
+      tint.pan.pan.setTargetAtTime(px, t, 1.5);
+      const [a, b] = chordPair(reg);
+      if (a !== tint.m[0] || b !== tint.m[1]) {              // glide to the new notes (follows the chord changes too)
+        tint.m = [a, b];
+        [a, a, b, b].forEach((m, k) => tint.oscs[k].frequency.setTargetAtTime(mtof(m), t, 0.9));
+      }
+    }
 
     // when nobody plays for a few seconds, the sound opens into deep space:
     // a low hum, solar wind, a distant signal, and faraway stars twinkling.
