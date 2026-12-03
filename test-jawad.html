@@ -1573,7 +1573,7 @@
     // the ambient is playing (so it never clashes with the stars or the pads). Each area only changes its
     // colour: low and dark near fear dreams, warm in the middle for everyday / love, high and airy near
     // the sky, the moon and flying. Over a collage piece it gets softer. It fades in and out slowly.
-    const TINT_VOLUME = 0.010;           // how loud the tint is at most (keep it tiny)
+    const TINT_VOLUME = 0.0035;          // how loud the tint is at most (kept very low: it should be felt more than heard)
     // theme -> [register (0 = middle, + higher, - lower), brightness in Hz]
     const TINT = { house: [0, 650], family: [0, 700], school: [0, 750], none: [0, 650],
                    travel: [1, 1000], water: [1, 900], castle: [1, 950],
@@ -1587,7 +1587,7 @@
       lp.type = "lowpass"; lp.frequency.value = 800; lp.Q.value = 0.3; g.gain.value = 0;
       lp.connect(g); g.connect(pan); pan.connect(audio.eng.master);
       const oscs = [0, 1, 2, 3].map(k => {                 // two notes, each a slightly detuned pair = soft and wide
-        const o = ac.createOscillator(); o.type = "triangle"; o.detune.value = k % 2 ? 5 : -5;
+        const o = ac.createOscillator(); o.type = "sine"; o.detune.value = k % 2 ? 4 : -4;   // pure, round sines: no buzz
         const og = ac.createGain(); og.gain.value = k < 2 ? 0.6 : 0.4; o.connect(og); og.connect(lp); o.start(); return o;
       });
       const wob = ac.createOscillator(), wobAmt = ac.createGain();   // a very slow breathing in the volume
@@ -1614,8 +1614,8 @@
       if (sum > 0) { reg = Math.round(reg / sum); hz /= sum; } else { reg = 0; hz = 700; }
       const onPiece = !!lit || (typeof svg !== "undefined" && svg.classed("zoomed") && focusK < 0);
       const vol = (cursor || focusK >= 0) ? TINT_VOLUME * (0.25 + 0.75 * level) * (onPiece ? 0.55 : 1) : 0;
-      tint.g.gain.setTargetAtTime(vol, t, 1.4);              // slow: it eases in and out, never pops
-      tint.lp.frequency.setTargetAtTime(hz * (onPiece ? 0.75 : 1), t, 1.2);
+      tint.g.gain.setTargetAtTime(vol, t, 2.2);              // slow: it eases in and out, never pops
+      tint.lp.frequency.setTargetAtTime(hz * 0.6 * (onPiece ? 0.75 : 1), t, 1.2);   // darker, so it sits under the ambient
       tint.pan.pan.setTargetAtTime(px, t, 1.5);
       const [a, b] = chordPair(reg);
       if (a !== tint.m[0] || b !== tint.m[1]) {              // glide to the new notes (follows the chord changes too)
