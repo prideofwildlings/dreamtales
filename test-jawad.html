@@ -423,6 +423,27 @@
     #dreamForm label, #dreamInput { font-size: 14px !important; }
     #dreamForm button { font-size: 12.5px !important; padding: 5px 12px !important; }
     body.carding #dreambar, body:has(#rail.open) #dreambar, body:has(#about.open) #dreambar { opacity: 0; pointer-events: none; }
+    /* CONTACT: its own small glass card, bottom right */
+    #contactBtn { position: absolute; right: 214px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
+                  font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
+    #contactBtn:hover, #contactBtn.on { color: #1d1a17; }
+    html.dark #contactBtn { color: #6f6a62; } html.dark #contactBtn:hover, html.dark #contactBtn.on { color: #ece6da; }
+    body.full #contactBtn, body.full #contact { display: none !important; }
+    #contact { position: absolute; right: 12px; bottom: 12px; z-index: 9; width: 290px; box-sizing: border-box; padding: 18px 20px 12px;
+               border-radius: 20px; color: #fff; font: 13px Georgia, serif;
+               background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.04)), rgba(16,14,28,.5);
+               border: 1px solid rgba(255,255,255,.42);
+               -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+               box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset -1px -1px 0 rgba(255,255,255,.15), 0 12px 34px rgba(0,0,0,.35);
+               opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none; transition: opacity .3s, transform .35s cubic-bezier(.2,.7,.2,1); }
+    #contact.open { opacity: 1; transform: none; pointer-events: auto; }
+    #contact .rhead { display: flex; justify-content: space-between; align-items: baseline; font: 20px Georgia, serif; margin-bottom: 10px;
+                      text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+    #contact .rhead button { width: 24px; height: 24px; border-radius: 50%; line-height: 20px; padding: 0; color: #fff; cursor: pointer; font-size: 16px;
+                             background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); }
+    #contact p { margin: 0 0 8px; display: flex; flex-direction: column; }
+    #contact .nm { font-size: 14px; } #contact a { color: rgba(255,255,255,.8); font: 12px "Courier New", monospace; text-underline-offset: 3px; }
+    #contact a:hover { color: #fff; }
     /* ABOUT: the same floating glass, on the right */
     #aboutBtn { position: absolute; right: 148px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
                 font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
@@ -483,6 +504,10 @@
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
     <div id="hint"><b>&larr;</b><b>&rarr;</b> next dream &nbsp;·&nbsp; <b>Esc</b> back &nbsp;·&nbsp; click the name for all their dreams</div>
+    <div id="contact"><div class="rhead"><span>Contact</span><button type="button" id="contactClose" aria-label="Close">&times;</button></div>
+      <p><span class="nm">Jawad Alsalem</span><a href="mailto:jma2299@columbia.edu">jma2299@columbia.edu</a></p>
+      <p><span class="nm">Noah Rochelin</span><a href="mailto:ndr2144@columbia.edu">ndr2144@columbia.edu</a></p>
+    </div>
     <div id="about"><div class="rhead"><span>About Dreamtales</span><button type="button" id="aboutClose" aria-label="Close">&times;</button></div><div class="abody">
       <p class="lead">Every star in this sky is a real dream someone wrote down: 27,698 dream reports, one star each.</p>
       <h4>The study</h4>
@@ -501,9 +526,6 @@
       <p class="ref">Domhoff, G. W. (1996). <i>Finding Meaning in Dreams: A Quantitative Approach.</i> New York: Plenum.</p>
       <h4>Made by</h4>
       <p>Jawad Alsalem and Noah Rochelin<br>Data Visualization, taught by Jia Zhang · Columbia GSAPP, Fall 2026</p>
-      <h4>Contact</h4>
-      <p>Jawad Alsalem · <a href="mailto:jma2299@columbia.edu">jma2299@columbia.edu</a><br>
-         Noah Rochelin · <a href="mailto:ndr2144@columbia.edu">ndr2144@columbia.edu</a></p>
       <p class="links"><a href="https://dreambank.net" target="_blank" rel="noopener">dreambank.net</a> · <a href="https://dreams.ucsc.edu" target="_blank" rel="noopener">dreamresearch.net</a></p>
     </div></div>
     <div id="rail"><div class="rhead"><span>Dreamers</span><button type="button" id="railClose" aria-label="Close">&times;</button></div><div id="railList"></div></div>
@@ -528,7 +550,7 @@
     <svg class="out" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M2 10V2h8M20 2h8v8M28 20v8h-8M10 28H2v-8"/></svg>
     <svg class="in" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M10 2v8H2M28 10h-8V2M20 28v-8h8M2 20h8v8"/></svg>
   </button>
-  <div id="worlds"><button type="button" id="aboutBtn">About</button><button type="button" id="dreamersBtn">Dreamers</button><div id="mode" title="Bright / dark"><button type="button" data-m="bright" aria-label="Bright"></button><button type="button" data-m="dark" aria-label="Dark"></button></div><div id="cats"></div><div id="subs"></div>
+  <div id="worlds"><button type="button" id="contactBtn">Contact</button><button type="button" id="aboutBtn">About</button><button type="button" id="dreamersBtn">Dreamers</button><div id="mode" title="Bright / dark"><button type="button" data-m="bright" aria-label="Bright"></button><button type="button" data-m="dark" aria-label="Dark"></button></div><div id="cats"></div><div id="subs"></div>
     <div id="gnote">Pick a world: its stars light up, the rest fade. Click a star or use ← → to move through its dreams. Esc = back.</div></div>
 
   <script>
@@ -2970,7 +2992,14 @@
       const a = document.getElementById("about"), on = open == null ? !a.classList.contains("open") : open;
       a.classList.toggle("open", on); d3.select("#aboutBtn").classed("on", on);
     }
-    d3.select("#aboutBtn").on("click", () => toggleAbout());
+    d3.select("#aboutBtn").on("click", () => { toggleContact(false); toggleAbout(); });
+    function toggleContact(open) {
+      const c = document.getElementById("contact"), on = open == null ? !c.classList.contains("open") : open;
+      c.classList.toggle("open", on); d3.select("#contactBtn").classed("on", on);
+    }
+    d3.select("#contactBtn").on("click", () => { toggleAbout(false); toggleContact(); });
+    d3.select("#contactClose").on("click", () => toggleContact(false));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") toggleContact(false); });
     d3.select("#aboutClose").on("click", () => toggleAbout(false));
     document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("about").classList.contains("open")) toggleAbout(false); });
     d3.select("#railClose").on("click", () => toggleRail(false));
