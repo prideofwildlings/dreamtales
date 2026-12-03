@@ -464,6 +464,20 @@
     body.full #cats #dreamersBtn { border-left: 0 !important; border-radius: 999px !important; padding-left: 13px !important; }
     #contactBtn, #aboutBtn { top: 3px !important; font: 10.5px "Courier New", monospace !important; letter-spacing: .16em; text-transform: uppercase; }
     #aboutBtn { right: 62px !important; } #contactBtn { right: 136px !important; }
+    /* THE OPEN WORLD'S TITLE (like an area name in a Nintendo game): always in the same calm place, a glass label
+       at the top centre, in line with the back and sound buttons, never on top of the artwork */
+    #message:has(.t) { position: absolute !important; top: 18px !important; bottom: auto !important; left: 50% !important;
+                       transform: translateX(-50%) !important; width: auto !important; max-width: 70%; white-space: nowrap;
+                       padding: 7px 16px 8px; border-radius: 999px; text-align: center; z-index: 6;
+                       background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05)), rgba(20,18,32,.35);
+                       border: 1px solid rgba(255,255,255,.42);
+                       -webkit-backdrop-filter: blur(8px) saturate(170%); backdrop-filter: blur(8px) saturate(170%);
+                       box-shadow: inset 1px 1px 0 rgba(255,255,255,.4), 0 6px 18px rgba(0,0,0,.3);
+                       animation: titleIn .6s cubic-bezier(.3,1.4,.5,1); }
+    #message:has(.t) .t { display: inline !important; font: italic 19px Georgia, serif !important; margin: 0 !important; color: #fff; }
+    #message:has(.t) .s { display: inline !important; font: 11px "Courier New", monospace !important; color: rgba(255,255,255,.65); margin-left: 10px; }
+    @keyframes titleIn { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+    body.carding #message:has(.t) { opacity: 0; }
     /* ABOUT: the same floating glass, on the right */
     #aboutBtn { position: absolute; right: 148px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
                 font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
