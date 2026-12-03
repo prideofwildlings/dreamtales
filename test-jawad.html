@@ -407,6 +407,40 @@
             -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .6s; }
     #hint.show { opacity: 1; }
     #hint b { font-weight: normal; padding: 1px 6px; margin: 0 2px; border-radius: 5px; background: rgba(255,255,255,.18); }
+    /* ABOUT: the same floating glass, on the right */
+    #aboutBtn { position: absolute; right: 148px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
+                font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
+    #aboutBtn:hover, #aboutBtn.on { color: #1d1a17; }
+    html.dark #aboutBtn { color: #6f6a62; } html.dark #aboutBtn:hover, html.dark #aboutBtn.on { color: #ece6da; }
+    body.full #aboutBtn { display: inline-block; order: 3; position: static !important; border: 0; border-radius: 999px; padding: 6px 13px !important;
+      font: 13.5px Georgia, serif !important; color: rgba(255,255,255,.78) !important; text-shadow: 0 1px 4px rgba(0,0,0,.5); background: transparent;
+      transition: background .2s, transform .18s cubic-bezier(.3,1.6,.5,1), box-shadow .3s; }
+    body.full #aboutBtn:hover { background: rgba(255,255,255,.14); color: #fff !important; transform: scale(1.06); }
+    body.full #aboutBtn.on { color: #fff !important; background: rgba(255,255,255,.2); box-shadow: 0 0 0 2px rgba(255,248,230,.95), 0 0 16px 2px rgba(255,236,190,.55); }
+    #about { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(360px, 44%); z-index: 9; border-radius: 22px; overflow: hidden;
+             display: flex; flex-direction: column; padding: 22px 0 16px 26px; box-sizing: border-box; color: #fff;
+             background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.04)), rgba(16,14,28,.5);
+             border: 1px solid rgba(255,255,255,.42);
+             -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(1.05); backdrop-filter: blur(14px) saturate(170%) brightness(1.05);
+             box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset -1px -1px 0 rgba(255,255,255,.15), 0 12px 34px rgba(0,0,0,.35);
+             transform: translateX(calc(100% + 20px)); transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+    #about.open { transform: none; }
+    #about::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+                     background: linear-gradient(170deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.05) 30%, rgba(255,255,255,0) 50%); }
+    #about > * { position: relative; }
+    #about .rhead { display: flex; justify-content: space-between; align-items: baseline; padding-right: 18px; margin-bottom: 10px;
+                    font: 22px Georgia, serif; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+    #about .rhead button { width: 26px; height: 26px; border-radius: 50%; line-height: 22px; padding: 0; color: #fff; cursor: pointer; font-size: 18px;
+                           background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); }
+    #about .abody { overflow-y: auto; padding-right: 22px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent;
+                    font: 13px/1.6 Georgia, serif; color: rgba(255,255,255,.86); text-shadow: 0 1px 4px rgba(0,0,0,.35); }
+    #about .lead { font-size: 16px; line-height: 1.45; color: #fff; margin-top: 0; }
+    #about h4 { font: 10.5px "Courier New", monospace; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6);
+                margin: 18px 0 6px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.18); }
+    #about p { margin: 0 0 8px; }
+    #about .small { font-size: 12px; color: rgba(255,255,255,.66); }
+    #about .ref { font-size: 12px; padding-left: 14px; text-indent: -14px; color: rgba(255,255,255,.78); }
+    #about a { color: #fff; text-underline-offset: 3px; }
     /* BRIGHT / DARK: two small circles under the collage, on the right (like the ones on Sam Spratt's site) */
     #worlds { position: relative; }
     #mode { position: absolute; right: 0; top: 2px; display: flex; gap: 10px; }
@@ -433,6 +467,30 @@
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
     <div id="hint"><b>&larr;</b><b>&rarr;</b> next dream &nbsp;·&nbsp; <b>Esc</b> back &nbsp;·&nbsp; click the name for all their dreams</div>
+    <div id="about"><div class="rhead"><span>About Dreamtales</span><button type="button" id="aboutClose" aria-label="Close">&times;</button></div><div class="abody">
+      <p class="lead">Every star in this sky is a real dream someone wrote down: 27,698 dream reports, one star each.</p>
+      <h4>The study</h4>
+      <p>Dreamtales asks <i>how popular is your dream?</i> The reports come from 57 dreamers and groups, from a physiologist writing in 1897 to a Vietnam veteran in 2017.
+         Each dream is sorted into one of 20 themes by the words it uses (a dream that mentions a dragon goes to Dragons), and the themes gather into six worlds:
+         Everyday life, Journeys, Love &amp; joy, Fear, Creatures and Impossible. When a dream fits several themes, the rarest one wins.
+         Dreams that match no theme are counted as everyday. A star's size follows the length of the dream; rare themes shine brighter.</p>
+      <p>About half of all dreams are about ordinary life: home, family, school. This matches what dream researchers have long found: most dreams continue our waking concerns.</p>
+      <p class="small">Sorting by keywords is quick but blunt ("fire" also catches "fired from my job"), so read the numbers as a portrait of the archive, not a scientific measure.</p>
+      <h4>The data</h4>
+      <p><b>DreamBank.net</b>, by <b>Adam Schneider</b> and <b>G. William Domhoff</b>, Psychology Department, University of California, Santa Cruz.
+         The reports are anonymized by DreamBank: the names of people and some places were changed. The dreamers' short descriptions come from DreamBank's list of series.</p>
+      <h4>Research behind it</h4>
+      <p class="ref">Domhoff, G. W., &amp; Schneider, A. (2008). Studying dream content using the archive and search engine on DreamBank.net. <i>Consciousness and Cognition</i>, 17, 1238–1247.</p>
+      <p class="ref">Hall, C. S., &amp; Van de Castle, R. L. (1966). <i>The Content Analysis of Dreams.</i> New York: Appleton-Century-Crofts.</p>
+      <p class="ref">Domhoff, G. W. (1996). <i>Finding Meaning in Dreams: A Quantitative Approach.</i> New York: Plenum.</p>
+      <h4>Inspired by</h4>
+      <p class="small">Nadieh Bremer, <i>A Breathing Earth</i> (one mark for every data point) · Sam Spratt, <i>The LUCI Archive</i> (zooming into a detail, the quiet card) · Shirley Wu, <i>An Interactive Visualization of Every Line in Hamilton</i>, The Pudding.</p>
+      <h4>Made by</h4>
+      <p>Jawad Alsalem and Noah Rochelin · Data Visualization, Columbia GSAPP, Fall 2026.<br>
+         Collage: Noah Rochelin, from found images. Sound: an ambient made live in the browser.</p>
+      <p class="small">Image credits for the collage: to come.</p>
+      <p class="links"><a href="https://dreambank.net" target="_blank" rel="noopener">dreambank.net</a> · <a href="https://dreams.ucsc.edu" target="_blank" rel="noopener">dreamresearch.net</a></p>
+    </div></div>
     <div id="rail"><div class="rhead"><span>Dreamers</span><button type="button" id="railClose" aria-label="Close">&times;</button></div><div id="railList"></div></div>
     <button id="sound" type="button" title="Sound off">&#9835;</button>
     <button id="back" title="Back to the collage">&larr;</button>
@@ -455,7 +513,7 @@
     <svg class="out" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M2 10V2h8M20 2h8v8M28 20v8h-8M10 28H2v-8"/></svg>
     <svg class="in" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M10 2v8H2M28 10h-8V2M20 28v-8h8M2 20h8v8"/></svg>
   </button>
-  <div id="worlds"><button type="button" id="dreamersBtn">Dreamers</button><div id="mode" title="Bright / dark"><button type="button" data-m="bright" aria-label="Bright"></button><button type="button" data-m="dark" aria-label="Dark"></button></div><div id="cats"></div><div id="subs"></div>
+  <div id="worlds"><button type="button" id="aboutBtn">About</button><button type="button" id="dreamersBtn">Dreamers</button><div id="mode" title="Bright / dark"><button type="button" data-m="bright" aria-label="Bright"></button><button type="button" data-m="dark" aria-label="Dark"></button></div><div id="cats"></div><div id="subs"></div>
     <div id="gnote">Pick a world: its stars light up, the rest fade. Click a star or use ← → to move through its dreams. Esc = back.</div></div>
 
   <script>
@@ -2891,6 +2949,13 @@
       if (!on) closeDreamer();
     }
     d3.select("#dreamersBtn").on("click", () => toggleRail());
+    function toggleAbout(open) {
+      const a = document.getElementById("about"), on = open == null ? !a.classList.contains("open") : open;
+      a.classList.toggle("open", on); d3.select("#aboutBtn").classed("on", on);
+    }
+    d3.select("#aboutBtn").on("click", () => toggleAbout());
+    d3.select("#aboutClose").on("click", () => toggleAbout(false));
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("about").classList.contains("open")) toggleAbout(false); });
     d3.select("#railClose").on("click", () => toggleRail(false));
 
     document.head.insertAdjacentHTML("beforeend", "<style>#rail.open ~ #card { } body:has(#rail.open) #back { left: 290px; }</style>");
@@ -3974,7 +4039,7 @@
       // auto-hide in fullscreen: 3 s without moving -> the controls fade; any movement brings them back
       let idleT = 0;
       const busy = () => document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) ||
-                         document.body.classList.contains("carding") || document.getElementById("rail").classList.contains("open");
+                         document.body.classList.contains("carding") || document.getElementById("rail").classList.contains("open") || document.getElementById("about").classList.contains("open");
       function wake() {
         document.body.classList.remove("idle"); clearTimeout(idleT);
         idleT = setTimeout(() => { if (!busy()) document.body.classList.add("idle"); else wake(); }, 3000);
