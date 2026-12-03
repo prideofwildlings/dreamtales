@@ -2515,14 +2515,17 @@
     // ---- THE HOVER TAG (like a game name above its tile on the Switch): a small glass label just above the piece ----
     const tagEl = document.createElement("div"); tagEl.id = "ptag"; document.getElementById("stage").appendChild(tagEl);
     document.head.insertAdjacentHTML("beforeend", `<style>
+      /* a name tag, not a button: no arrow, a little tail pointing down at the piece (the piece is what you click) */
       #ptag { position: absolute; z-index: 7; pointer-events: none; white-space: nowrap; transform: translate(-50%, calc(-100% + 6px));
-              font: 13px Georgia, serif; color: #fff; padding: 5px 12px; border-radius: 999px; opacity: 0; transition: opacity .2s, transform .25s;
+              font: italic 12.5px Georgia, serif; color: #fff; padding: 3px 10px 4px; border-radius: 8px; opacity: 0; transition: opacity .2s, transform .25s;
               background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05)), rgba(20,18,32,.38);
               border: 1px solid rgba(255,255,255,.42); text-shadow: 0 1px 4px rgba(0,0,0,.5);
               -webkit-backdrop-filter: blur(8px) saturate(170%); backdrop-filter: blur(8px) saturate(170%);
               box-shadow: inset 1px 1px 0 rgba(255,255,255,.4), 0 6px 18px rgba(0,0,0,.3); }
-      #ptag.show { opacity: 1; transform: translate(-50%, -100%); }
-      #ptag .n { font: 11px "Courier New", monospace; color: rgba(255,255,255,.7); margin-left: 6px; }
+      #ptag.show { opacity: 1; transform: translate(-50%, calc(-100% - 6px)); }
+      #ptag::after { content: ""; position: absolute; left: 50%; top: 100%; width: 9px; height: 9px; transform: translate(-50%, -5px) rotate(45deg);
+                     background: rgba(32,29,46,.55); border-right: 1px solid rgba(255,255,255,.42); border-bottom: 1px solid rgba(255,255,255,.42); }
+      #ptag .n { font: 10.5px "Courier New", monospace; font-style: normal; color: rgba(255,255,255,.6); margin-left: 6px; }
       #ptag .go { margin-left: 6px; font-size: 10px; opacity: .75; }
     </style>`);
     function showTag(node, box, world, themeId) {
@@ -2534,7 +2537,7 @@
       } else { const r = node.getBoundingClientRect(); cx = r.left + r.width / 2 - stR.left; top = r.top - stR.top; }
       const k = themes.findIndex(t => t.id === themeId);
       let n = 0; if (k >= 0) for (let i = 0; i < N; i++) if (st[i] === k) n++;
-      tagEl.innerHTML = `${escapeHTML(world)}${n ? `<span class="n">${n.toLocaleString()} dreams</span>` : ""}<span class="go">&#9656;</span>`;
+      tagEl.innerHTML = `${escapeHTML(world)}${n ? `<span class="n">${n.toLocaleString()}</span>` : ""}`;
       tagEl.style.left = Math.max(80, Math.min(stR.width - 80, cx)) + "px";
       tagEl.style.top = Math.max(40, top - 8) + "px";
       tagEl.classList.add("show");
