@@ -286,6 +286,39 @@
     #card .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; }
     #card button { border: 0; background: none; cursor: pointer; font: inherit; color: #2a2350; padding: 0 4px; }
     #card .more { text-decoration: underline; }
+    /* THE DREAMERS INDEX (after the side rail on Sam Spratt's site): every dreamer, ranked by dreams logged */
+    #dreamersBtn { position: absolute; right: 64px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
+                   font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
+    #dreamersBtn:hover, #dreamersBtn.on { color: #1d1a17; }
+    html.dark #dreamersBtn { color: #6f6a62; } html.dark #dreamersBtn:hover, html.dark #dreamersBtn.on { color: #ece6da; }
+    body.full #dreamersBtn { display: none; }
+    #rail { position: absolute; top: 0; left: 0; bottom: 0; width: 270px; z-index: 8; background: rgba(12,11,10,.9);
+            color: #ece6da; font-family: "Courier New", monospace; padding: 22px 0 18px 26px; box-sizing: border-box;
+            transform: translateX(-100%); transition: transform .45s cubic-bezier(.2,.7,.2,1); display: flex; flex-direction: column; }
+    #rail.open { transform: none; }
+    #rail .rhead { display: flex; justify-content: space-between; align-items: baseline; padding-right: 18px;
+                   font: 22px Georgia, serif; }
+    #rail .rhead button { border: 0; background: none; color: #8a847a; font-size: 20px; cursor: pointer; }
+    #rail .rnote { font-size: 10.5px; letter-spacing: .06em; color: #8a847a; margin: 4px 0 16px; }
+    #railList { overflow-y: auto; flex: 1; padding-right: 18px; scrollbar-width: thin; scrollbar-color: #3a3631 transparent; }
+    #railList .tier { position: relative; padding-left: 26px; margin-bottom: 6px; }
+    #railList .tier::before { content: ""; position: absolute; left: 6px; top: 16px; bottom: -6px; width: 1px; background: #3a3631; }
+    #railList .tier:last-child::before { display: none; }
+    #railList .th { position: relative; font: 15px Georgia, serif; color: #ece6da; padding: 6px 0 2px; }
+    #railList .th::before { content: ""; position: absolute; left: -26px; top: 9px; width: 11px; height: 11px; border-radius: 50%;
+                            border: 1px solid #8a847a; background: #0c0b0a; }
+    #railList .th small { display: block; font: 10px "Courier New", monospace; letter-spacing: .08em; color: #8a847a; margin-top: 2px; }
+    #railList .who { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; color: #a8a297;
+                     font: 12px "Courier New", monospace; text-align: left; padding: 4px 0; cursor: pointer; position: relative; }
+    #railList .who::before { content: ""; position: absolute; left: -20px; top: 50%; width: 9px; height: 1px; background: #3a3631; }
+    #railList .who:hover, #railList .who.on { color: #fff; }
+    #railList .who.on::before { background: #ece6da; width: 14px; }
+    #railList .who .ava { flex: none; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                          font: italic 9px Georgia, serif; color: #2a2350; }
+    #railList .who .ava.grp { box-shadow: 0 0 0 2px #0c0b0a, 0 0 0 3px #8a847a; }
+    #railList .who .rk { width: 20px; color: #5f5a52; font-size: 10px; }
+    #railList .who .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #railList .who .n { color: #6f6a62; font-size: 10.5px; }
     /* BRIGHT / DARK: two small circles under the collage, on the right (like the ones on Sam Spratt's site) */
     #worlds { position: relative; }
     #mode { position: absolute; right: 0; top: 2px; display: flex; gap: 10px; }
@@ -311,6 +344,7 @@
 
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
+    <div id="rail"><div class="rhead"><span>Dreamers</span><button type="button" id="railClose" aria-label="Close">&times;</button></div><div class="rnote">ranked by how many dreams they wrote down</div><div id="railList"></div></div>
     <button id="sound" type="button" title="Sound off">&#9835;</button>
     <button id="back" title="Back to the collage">&larr;</button>
     <div id="note"></div>
@@ -332,7 +366,7 @@
     <svg class="out" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M2 10V2h8M20 2h8v8M28 20v8h-8M10 28H2v-8"/></svg>
     <svg class="in" width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#1d1a17" stroke-width="2"><path d="M10 2v8H2M28 10h-8V2M20 28v-8h8M2 20h8v8"/></svg>
   </button>
-  <div id="worlds"><div id="mode" title="Bright / dark"><button type="button" data-m="bright" aria-label="Bright"></button><button type="button" data-m="dark" aria-label="Dark"></button></div><div id="cats"></div><div id="subs"></div>
+  <div id="worlds"><button type="button" id="dreamersBtn">Dreamers</button><div id="mode" title="Bright / dark"><button type="button" data-m="bright" aria-label="Bright"></button><button type="button" data-m="dark" aria-label="Dark"></button></div><div id="cats"></div><div id="subs"></div>
     <div id="gnote">Pick a world: its stars light up, the rest fade. Click a star or use ← → to move through its dreams. Esc = back.</div></div>
 
   <script>
@@ -2595,8 +2629,10 @@
       const [vx, vy, vw, vh] = viewNow, cw = stageEl.clientWidth, ch = stageEl.clientHeight;
       const px = (sx[i] - vx) / vw * cw, py = (sy[i] - vy) / vh * ch;
       const w = cardEl.offsetWidth, h = cardEl.offsetHeight, gap = 34;
+      const minL = document.getElementById("rail")?.classList.contains("open") ? 288 : 12;   // stay clear of the dreamers panel
       let left = px + gap; if (left + w > cw - 12) left = px - gap - w;
-      cardEl.style.left = Math.max(12, left) + "px";
+      if (left < minL) left = Math.min(cw - w - 12, px + gap);
+      cardEl.style.left = Math.max(minL, left) + "px";
       cardEl.style.top = Math.max(12, Math.min(ch - h - 12, py - h * 0.3)) + "px";
     }
     function fillCard(i, d) {
@@ -2694,6 +2730,44 @@
     });
     document.head.insertAdjacentHTML("beforeend", "<style>body.jopen #card.picked { display: block !important; }" +
       "body.carding #message { opacity: 0; transition: opacity .4s; }</style>");   // the world's title steps aside for the card
+    // ---- THE DREAMERS INDEX: every dreamer ranked by how many dreams they logged, in tiers ----
+    // Clicking a dreamer lights up only their stars across the sky and flies in to one of their dreams.
+    const TIERS = [
+      { name: "Lifelong dreamers", note: "1,000+ dreams", test: (n, g) => !g && n >= 1000 },
+      { name: "Devoted dreamers", note: "200 – 999 dreams", test: (n, g) => !g && n >= 200 && n < 1000 },
+      { name: "Occasional dreamers", note: "under 200 dreams", test: (n, g) => !g && n < 200 },
+      { name: "Groups & studies", note: "many dreamers, one series", test: (n, g) => !!g }
+    ];
+    function buildRail() {
+      const order = d3.range(dreamerPeople.length).sort((a, b) => dreamerCount[b] - dreamerCount[a]);
+      let rank = 0;
+      const ranks = {}; order.forEach(k => { if (!dreamerPeople[k][2]) ranks[k] = ++rank; });
+      document.getElementById("railList").innerHTML = TIERS.map(T => {
+        const ks = order.filter(k => T.test(dreamerCount[k], dreamerPeople[k][2]));
+        if (!ks.length) return "";
+        return `<div class="tier"><div class="th">${T.name}<small>${T.note} · ${ks.length}</small></div>` + ks.map(k =>
+          `<button type="button" class="who" data-k="${k}" title="${escapeHTML(dreamerPeople[k][1])}"><span class="rk">${ranks[k] ? ranks[k] : ""}</span>` +
+          `${avatarHTML(k)}<span class="nm">${escapeHTML(dreamerPeople[k][0])}</span><span class="n">${dreamerCount[k].toLocaleString()}</span></button>`).join("") + `</div>`;
+      }).join("");
+      document.querySelectorAll("#railList .who").forEach(b => b.addEventListener("click", () => openDreamer(+b.dataset.k)));
+    }
+    function markRail() { document.querySelectorAll("#railList .who").forEach(b => b.classList.toggle("on", +b.dataset.k === dreamerK)); }
+    function openDreamer(k) {
+      if (window.journeyOpen || groupK >= 0) selectWorld(-1);
+      if (svg.classed("zoomed")) closeWorld();
+      skyPick = true; dreamerK = k; rebuildSky(); enteredAt = performance.now() - INTRO + 700;   // a moment to see all their stars
+      groupCur = Math.floor(Math.random() * groupList.length); showCard(); markRail();
+    }
+    function toggleRail(open) {
+      const r = document.getElementById("rail"), on = open == null ? !r.classList.contains("open") : open;
+      if (on && !r.dataset.built) { buildRail(); r.dataset.built = 1; }
+      r.classList.toggle("open", on); d3.select("#dreamersBtn").classed("on", on); markRail();
+    }
+    d3.select("#dreamersBtn").on("click", () => toggleRail());
+    d3.select("#railClose").on("click", () => toggleRail(false));
+    setInterval(markRail, 800);                           // keeps the highlight right when the dreamer changes on the card
+    document.head.insertAdjacentHTML("beforeend", "<style>#rail.open ~ #card { } body:has(#rail.open) #back { left: 290px; }</style>");
+
     const selectWorldBefore = selectWorld;
     selectWorld = function (gi) {
       if (skyPick) { skyPick = false; groupCur = -1; cardToken++; }
