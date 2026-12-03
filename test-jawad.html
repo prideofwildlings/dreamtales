@@ -2347,48 +2347,6 @@
       if (cl && groupK < 0 && !svg.classed("zoomed")) { if (cl.open) { setLit(null); cl.open(); } else openJourney(cl); }
     });
 
-    // ---------- THE COLLAGE REACTS TO THE WORLD YOU EXPLORE ----------
-    // Picking a world in the list below: the pieces that belong to it stay lit (the rest dims as before),
-    // and some of them act it out. The pieces you can click (dragon, moon, sparkler, couple, foxes,
-    // Little Prince cluster, garden) still open their own stars: those are the easter eggs.
-    // To change which piece goes with which world, edit WORLD_PIECES (piece names from layers-data.js,
-    // ".class" = one of Noah's groups, "prince" = the Little Prince cluster).
-    const WORLD_PIECES = {
-      "Everyday life": ["sleeper", ".nyc"],
-      "Journeys":      ["prince", ".delorean", ".castle-r1", ".staff-surf", ".fish-school"],
-      "Love & joy":    ["couple", ".couple-cloud", "friendship", ".staff-surf"],
-      "Fear":          ["dragon", ".corner", ".garden"],
-      "Creatures":     ["dragon", ".garden", "planets", "friendship", ".fish-school", ".stairs", ".space-hole-layer"],
-      "Impossible":    ["moon", "star", "nebula", ".astronaut", ".shooting", ".stairs", ".space-hole-layer"]
-    };
-    // what some pieces do when their world is picked
-    const WORLD_ACTS = {
-      "Fear":      ["dragonFire"],
-      "Creatures": ["dragonFire", "butterflies"]
-    };
-    function worldNodes(name) {
-      return (WORLD_PIECES[name] || []).flatMap(k =>
-        k === "prince" ? (journeyGroups || []) :
-        k.startsWith(".") ? [...svg.node().querySelectorAll(":scope > g" + k)] :
-        pieces.filter(d => d.name === k).nodes());
-    }
-    const ACTS = {
-      dragonFire: () => { const n = pieces.filter(d => d.name === "dragon").node(); if (n) n.dispatchEvent(new MouseEvent("mouseenter")); },
-      butterflies: () => { const p = svg.node().querySelector(":scope > g.garden > path"); if (p) p.dispatchEvent(new MouseEvent("click", { bubbles: false })); }
-    };
-    function reactTo(gi) {
-      svg.node().querySelectorAll(".react").forEach(n => n.classList.remove("react"));
-      if (gi < 0 || window.journeyOpen) return;
-      const name = worldGroups[gi].name;
-      worldNodes(name).forEach(n => n.classList.add("react"));
-      (WORLD_ACTS[name] || []).forEach((a, k) => setTimeout(() => { if (groupK === gi) ACTS[a](); }, 700 + k * 400));
-    }
-    const selectWorldBase = selectWorld;
-    selectWorld = function (gi) { selectWorldBase(gi); reactTo(gi); };
-    document.head.insertAdjacentHTML("beforeend", "<style>" +
-      "html body #map.grouped:not(.jopen) .react.react { opacity: .9 !important; filter: none !important; transition: opacity .6s; }" +
-      "</style>");
-
     // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
     // Listens to the music (an analyser on the sound output) and finds its beats; with the sound off
     // it keeps a gentle steady beat. On each beat:
