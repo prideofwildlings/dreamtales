@@ -319,6 +319,15 @@
     #railList .who .rk { width: 20px; color: #5f5a52; font-size: 10px; }
     #railList .who .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #railList .who .n { color: #6f6a62; font-size: 10.5px; }
+    #railList .who.on .ava { box-shadow: 0 0 0 2px #0c0b0a, 0 0 0 3px #ece6da; }
+    #railList .sub { position: relative; margin: 2px 0 8px 29px; padding-left: 16px; }
+    #railList .sub::before { content: ""; position: absolute; left: 0; top: -6px; bottom: 10px; width: 2px; background: #ece6da; }
+    #railList .sub button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; cursor: pointer;
+                            font: 11px "Courier New", monospace; color: #8a847a; padding: 3px 0; text-align: left; position: relative; }
+    #railList .sub button::before { content: ""; position: absolute; left: -16px; top: 50%; width: 8px; height: 1px; background: #5f5a52; }
+    #railList .sub button:hover { color: #ece6da; }
+    #railList .sub button.on { color: #fff; font-weight: bold; }
+    #railList .sub button.on::before { background: #ece6da; width: 12px; height: 2px; }
     /* BRIGHT / DARK: two small circles under the collage, on the right (like the ones on Sam Spratt's site) */
     #worlds { position: relative; }
     #mode { position: absolute; right: 0; top: 2px; display: flex; gap: 10px; }
@@ -2143,11 +2152,11 @@
     let focusK = -1, focusTree = null, focusLines = [];
     // TEST: a "world" = a group of constellations
     let groupK = -1, groupSet = null, groupSub = null, groupList = [], groupCur = -1, groupTree = null;
-    let dreamerK = -1;                                 // a dreamer whose stars are shown (click their name on the card)
+    let dreamerK = -1, dreamerTheme = -1, dreamerTree = null;                                 // a dreamer whose stars are shown (click their name on the card)
     const personOf = i => DREAMER_ABC.indexOf(dreamerOf[i]);
     let sparkSet = new Set(), sparkFor = -2;          // which stars get the (slow) sparkle shape
     function inF(i) {
-      if (dreamerK >= 0) return personOf(i) === dreamerK;   // one dreamer's stars, all over the sky
+      if (dreamerK >= 0) return personOf(i) === dreamerK && (dreamerTheme < 0 || st[i] === dreamerTheme);   // one dreamer's stars, all over the sky
       if (focusK >= 0) return st[i] === focusK;
       if (groupK >= 0) return groupSet.has(st[i]) && (groupSub === null || st[i] === groupSub);
       return false;
@@ -2227,7 +2236,7 @@
       svg.style("cursor", "none");                       // the lens replaces the cursor
       const [mx, my] = d3.pointer(event, svg.node());
       const m = svg.node().getScreenCTM();
-      const found = tree.find(mx, my, 9 / (m.a * MAG));  // the star under the centre of the lens
+      const found = (dreamerK >= 0 && dreamerTree ? dreamerTree : tree).find(mx, my, 9 / (m.a * MAG));  // the star under the centre of the lens
       const i = found === undefined ? -1 : found;
       [notePx, notePy] = d3.pointer(event, document.getElementById("stage"));
       if (i === hovered) { if (i >= 0) placeNote(); return; }
@@ -2260,7 +2269,7 @@
         return;
       }
       if (groupK >= 0) { if (hovered >= 0) { groupCur = groupList.indexOf(hovered); showCard(); d3.select("#note").style("display", "none"); } return; }
-      if (hovered < 0) { if (skyPick) closeSky(); return; }   // empty sky: zoom back out
+      if (hovered < 0) { if (skyPick && dreamerK >= 0) { if (groupCur >= 0) closeDreamCard(); } else if (skyPick) closeSky(); return; }   // empty sky: zoom back out
       const i = hovered;
       if (typeof pickStar === "function") { d3.select("#note").style("display", "none"); pickStar(i); return; }   // zoom to it + the card
       getDream(i).then(d => {
@@ -2642,10 +2651,10 @@
       d3.select("#cardId").text(`${subLabel(st[i])}${d && d[2] ? " · " + d[2] : ""}`);
       d3.select("#cardText").text(d ? d[0] : "…");
       const n = dreamerCount[k];
-      d3.select("#cardBy").text(dreamerK === k ? `all ${n.toLocaleString()} dreams` : `${n.toLocaleString()} dream${n > 1 ? "s" : ""} ${grp ? "from" : "by"} ${name}`);
+      d3.select("#cardBy").text(dreamerK === k ? "" : `${n.toLocaleString()} dream${n > 1 ? "s" : ""} ${grp ? "from" : "by"} ${name}`);
       const back = document.getElementById("cardBack");
       back.style.display = dreamerK >= 0 ? "block" : "none";
-      back.innerHTML = dreamerK >= 0 ? `&larr; back to ${escapeHTML(placeName())}` : "";
+      back.innerHTML = dreamerK >= 0 ? `&larr; all of ${escapeHTML(name)}'s dreams` : "";
     }
     showCard = function () {
       const card = d3.select("#card");
@@ -2687,9 +2696,9 @@
       const at = groupList.indexOf(i); if (at >= 0) { groupCur = at; showCard(); }
     }
     d3.select("#cardFull").on("click", () => { if (groupCur >= 0) openFull(groupList[groupCur]); });
-    d3.select("#cardWho").on("click", () => { if (groupCur >= 0) showDreamer(personOf(groupList[groupCur])); });
-    d3.select("#cardBy").on("click", () => { if (groupCur < 0) return; const k = personOf(groupList[groupCur]); dreamerK === k ? null : showDreamer(k); });
-    d3.select("#cardBack").on("click", backToWorld);
+    d3.select("#cardWho").on("click", () => { if (groupCur >= 0) openDreamer(personOf(groupList[groupCur])); });
+    d3.select("#cardBy").on("click", () => { if (groupCur >= 0) openDreamer(personOf(groupList[groupCur])); });
+    d3.select("#cardBack").on("click", () => dreamerK >= 0 ? closeDreamCard() : backToWorld());
     // ---- the same card everywhere: on the open sky, in an opened piece (dragon...), in the Journeys cluster ----
     // skyPick = a star was clicked outside a world picked from the list. ← → walks through the stars around
     // (the opened piece's stars, or the whole sky); Esc, the back arrow or a click on empty sky zooms out.
@@ -2702,6 +2711,7 @@
     }
     function rebuildSky() {
       groupList = dreamerK >= 0 || focusK >= 0 ? byX.filter(inF) : (window.journeyOpen && groupSet ? byX.filter(i => groupSet.has(st[i])) : byX);
+      dreamerTree = dreamerK >= 0 ? d3.quadtree().x(i => sx[i]).y(i => sy[i]).addAll(groupList) : null;
       sparkSet = new Set(groupList.slice().sort((x, y) => sr[y] - sr[x]).slice(0, 150)); sparkFor = -2;
     }
     function pickStar(i) {
@@ -2713,6 +2723,7 @@
     }
     function closeSky() {
       if (!skyPick) return;
+      if (dreamerK >= 0) svg.classed("grouped", false);
       skyPick = false; dreamerK = -1; groupCur = -1; cardToken++;
       if (window.journeyOpen && groupSet) rebuildWorld(), groupCur = -1;
       d3.select("#card").style("display", "none").classed("picked", false); d3.select("body").classed("carding", false);
@@ -2723,7 +2734,7 @@
     closeWorld = function () { if (skyPick) { skyPick = false; dreamerK = -1; groupCur = -1; cardToken++; d3.select("#card").style("display", "none").classed("picked", false); d3.select("body").classed("carding", false); } return closeWorldBefore.apply(this, arguments); };
     document.addEventListener("keydown", e => {
       if (!skyPick || e.target.tagName === "INPUT") return;
-      if (e.key === "Escape") closeSky();
+      if (e.key === "Escape") { if (dreamerK >= 0 && groupCur >= 0) closeDreamCard(); else if (dreamerK >= 0) closeDreamer(); else closeSky(); }
       else if (groupK >= 0) return;                        // a world is open: its own keys already step
       else if (e.key === "ArrowRight") stepWorld(1);
       else if (e.key === "ArrowLeft") stepWorld(-1);
@@ -2749,23 +2760,59 @@
           `<button type="button" class="who" data-k="${k}" title="${escapeHTML(dreamerPeople[k][1])}"><span class="rk">${ranks[k] ? ranks[k] : ""}</span>` +
           `${avatarHTML(k)}<span class="nm">${escapeHTML(dreamerPeople[k][0])}</span><span class="n">${dreamerCount[k].toLocaleString()}</span></button>`).join("") + `</div>`;
       }).join("");
-      document.querySelectorAll("#railList .who").forEach(b => b.addEventListener("click", () => openDreamer(+b.dataset.k)));
+      document.querySelectorAll("#railList .who").forEach(b => b.addEventListener("click", () => +b.dataset.k === dreamerK ? closeDreamer() : openDreamer(+b.dataset.k)));
     }
-    function markRail() { document.querySelectorAll("#railList .who").forEach(b => b.classList.toggle("on", +b.dataset.k === dreamerK)); }
+    function markRail(rebuildSub) {
+      document.querySelectorAll("#railList .who").forEach(b => b.classList.toggle("on", +b.dataset.k === dreamerK));
+      if (!rebuildSub) return;
+      document.querySelectorAll("#railList .sub").forEach(n => n.remove());
+      const on = document.querySelector(`#railList .who[data-k="${dreamerK}"]`);
+      if (dreamerK < 0 || !on) return;
+      const sub = document.createElement("div"); sub.className = "sub";
+      sub.innerHTML = dreamerThemes(dreamerK).map(([t, n]) =>
+        `<button type="button" data-t="${t}" class="${t === dreamerTheme ? "on" : ""}"><span>${escapeHTML(t < 0 ? "Everyday" : subLabel(t))}</span><span class="n">${n.toLocaleString()}</span></button>`).join("");
+      on.after(sub);
+      sub.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+        const t = +b.dataset.t; dreamerTheme = dreamerTheme === t ? -1 : t;
+        groupCur = -1; cardToken++; showCard(); rebuildSky(); viewNow = null; zoomTo(fullView); markRail(true);
+      }));
+      on.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    // Picking a dreamer: the whole collage dims and only their stars shine (no card yet).
+    // Their entry opens in the panel with their dreams by theme (click one = only those). Pressing one of
+    // their stars flies in and shows that dream; "← all of …'s dreams" (or Esc) goes back out.
     function openDreamer(k) {
       if (window.journeyOpen || groupK >= 0) selectWorld(-1);
       if (svg.classed("zoomed")) closeWorld();
-      skyPick = true; dreamerK = k; rebuildSky(); enteredAt = performance.now() - INTRO + 700;   // a moment to see all their stars
-      groupCur = Math.floor(Math.random() * groupList.length); showCard(); markRail();
+      skyPick = true; dreamerK = k; dreamerTheme = -1; rebuildSky();
+      groupCur = -1; cardToken++; showCard();
+      svg.classed("grouped", true);                        // the same dimming as a world
+      viewNow = null; zoomTo(fullView);
+      toggleRail(true); markRail(true);
+    }
+    function closeDreamCard() {                            // back to all of this dreamer's stars
+      groupCur = -1; cardToken++; showCard(); viewNow = null; zoomTo(fullView);
+    }
+    function closeDreamer() {
+      if (dreamerK < 0) return;
+      dreamerTheme = -1; svg.classed("grouped", false);
+      if (skyPick) closeSky(); else { dreamerK = -1; rebuildWorld(); }
+      markRail(true);
+    }
+    function dreamerThemes(k) {                            // their dreams counted by theme, biggest first
+      const c = new Map();
+      for (let i = 0; i < N; i++) if (personOf(i) === k) c.set(st[i], (c.get(st[i]) || 0) + 1);
+      return [...c.entries()].sort((a, b) => b[1] - a[1]);
     }
     function toggleRail(open) {
       const r = document.getElementById("rail"), on = open == null ? !r.classList.contains("open") : open;
       if (on && !r.dataset.built) { buildRail(); r.dataset.built = 1; }
-      r.classList.toggle("open", on); d3.select("#dreamersBtn").classed("on", on); markRail();
+      r.classList.toggle("open", on); d3.select("#dreamersBtn").classed("on", on); markRail(true);
+      if (!on) closeDreamer();
     }
     d3.select("#dreamersBtn").on("click", () => toggleRail());
     d3.select("#railClose").on("click", () => toggleRail(false));
-    setInterval(markRail, 800);                           // keeps the highlight right when the dreamer changes on the card
+
     document.head.insertAdjacentHTML("beforeend", "<style>#rail.open ~ #card { } body:has(#rail.open) #back { left: 290px; }</style>");
 
     const selectWorldBefore = selectWorld;
