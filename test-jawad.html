@@ -1968,6 +1968,9 @@
     }
 
     function showPage(html) {
+      // every paper opens the same way: big in the middle, the collage dimmed, only the stars shining
+      document.getElementById("pageWrap").classList.add("face");
+      document.getElementById("stage").classList.add("reading");
       const page = d3.select("#page").html(html).classed("show", false)
         .style("clip-path", tornEdge());
       d3.select("#pageWrap").style("display", "block");
@@ -2026,7 +2029,7 @@
           .on("click", event => {
             event.stopPropagation();
             const body = escapeHTML(m.text);
-            showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
+            showPage(`<button class="closeBtn" type="button" onclick="dtClosePaper()">✕</button>
               <h3>A dream shared here</h3><p class="small">one of the last ${RECENT} dreams</p>
               <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>`);
           });
@@ -2478,7 +2481,7 @@
         if (typeof pickStar === "function") { pickStar(i); return; }
         getDream(i).then(d => {
           const body = escapeHTML(d[0]);
-          showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
+          showPage(`<button class="closeBtn" type="button" onclick="dtClosePaper()">✕</button>
             <h3>${st[i] < 0 ? "An everyday dream" : "A dream of " + themes[st[i]].label}</h3>
             <p class="small">${escapeHTML(d[1])}${d[2] ? " · " + escapeHTML(d[2]) : ""}</p>
             <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>`);
@@ -2492,7 +2495,7 @@
       getDream(i).then(d => {
         const title = st[i] < 0 ? "An everyday dream" : `A dream of ${themes[st[i]].label}`;
         const body = escapeHTML(d[0]);
-        showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
+        showPage(`<button class="closeBtn" type="button" onclick="dtClosePaper()">✕</button>
           <h3>${title}</h3>
           <p class="small">${escapeHTML(d[1])}${d[2] ? " · " + escapeHTML(d[2]) : ""}</p>
           <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>`);
@@ -2607,7 +2610,7 @@
       const i = groupList[groupCur];
       getDream(i).then(d => {
         const body = escapeHTML(d[0]);
-        showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
+        showPage(`<button class="closeBtn" type="button" onclick="dtClosePaper()">✕</button>
           <h3>${st[i] < 0 ? "An everyday dream" : "A dream of " + themes[st[i]].label}</h3>
           <p class="small">${escapeHTML(d[1])}${d[2] ? " · " + escapeHTML(d[2]) : ""}</p>
           <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>`);
@@ -2937,10 +2940,11 @@
     }, true);
     // a click on the sky around the paper closes it
     document.getElementById("pageWrap").addEventListener("click", e => e.stopPropagation());
-    function openFull(i) {
+    function openFull(i) { getDream(i).then(d => openPaper(i, d)); }
+    function openFullOld(i) {
       getDream(i).then(d => {
         const k = personOf(i), [name, line] = dreamerPeople[k], body = escapeHTML(d[0]);
-        showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
+        showPage(`<button class="closeBtn" type="button" onclick="dtClosePaper()">✕</button>
           <div class="who">${avatarHTML(k, true)}<div><div class="name">${escapeHTML(name)}</div><div class="line">${escapeHTML(line)}</div></div></div>
           <p class="small">${escapeHTML(subLabel(st[i]))}${d[2] ? " · " + escapeHTML(d[2]) : ""}</p>
           <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>`);
