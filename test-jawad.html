@@ -503,7 +503,7 @@
 
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
-    <div id="hint"><b>&larr;</b><b>&rarr;</b> next dream &nbsp;·&nbsp; <b>Esc</b> back &nbsp;·&nbsp; click the name for all their dreams</div>
+    <div id="hint"><b>&larr;</b><b>&rarr;</b> next dream &nbsp;·&nbsp; <b>Esc</b> back &nbsp;·&nbsp; “dreams by …” shows all their stars</div>
     <div id="contact"><div class="rhead"><span>Contact</span><button type="button" id="contactClose" aria-label="Close">&times;</button></div>
       <p><span class="nm">Jawad Alsalem</span><a href="mailto:jma2299@columbia.edu">jma2299@columbia.edu</a></p>
       <p><span class="nm">Noah Rochelin</span><a href="mailto:ndr2144@columbia.edu">ndr2144@columbia.edu</a></p>
@@ -2776,6 +2776,16 @@
               box-shadow: 0 12px 34px rgba(0,0,0,.38) !important; transition: opacity .45s; font-size: 12.5px !important; }
       #card.away { opacity: 0; pointer-events: none; }
       #pageWrap { z-index: 9 !important; }               /* "read in full" opens above the card */
+      /* the dream paper in your face: big, in the middle; the collage dims and only the stars keep shining */
+      #pageWrap.face { left: 50% !important; top: 50% !important; bottom: auto !important; width: min(600px, 78%) !important;
+                       transform: translate(-50%, -50%) !important; }
+      #pageWrap.face #page { max-height: 74vh; }
+      #page .pnav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 12px;
+                    border-top: 1px solid rgba(43,29,14,.25); font: 13px "Courier New", monospace; color: rgba(43,29,14,.7); }
+      #page .pnav button { border: 0; background: none; cursor: pointer; font: inherit; color: #2b1d0e; padding: 2px 4px; }
+      #page .pnav button:hover { text-decoration: underline; text-underline-offset: 3px; }
+      #stage.reading #map > g, #stage.reading #map > image { filter: brightness(.25) saturate(.5) !important; transition: filter .6s; }
+      #stage.reading #dreambar, #stage.reading #sound { opacity: .25; }
       #card .who { display: flex; align-items: center; gap: 11px; margin-bottom: 12px; cursor: pointer; }
       #card .ava { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
                    font: italic 14px Georgia, serif; color: #2a2350; box-shadow: inset 0 0 0 1px rgba(42,35,80,.18); }
@@ -2847,10 +2857,44 @@
         dream.then(d => {
           if (token !== cardToken) return;
           fillCard(i, d);
-          setTimeout(() => { if (token !== cardToken) return; placeCard(i); card.classed("away", false); }, 850);
+          setTimeout(() => { if (token !== cardToken) return; openPaper(i, d); }, 850);   // the dream's paper, in your face
         });
       }, wait);
     };
+    // ---- THE DREAM PAPER: clicking a star flies in, dims everything but the stars, and puts the paper in front of you ----
+    function openPaper(i, d) {
+      const k = personOf(i), [name, line, grp] = dreamerPeople[k], body = escapeHTML(d[0]), n = dreamerCount[k];
+      d3.select("#card").style("display", "none");
+      document.getElementById("stage").classList.add("reading");
+      document.getElementById("pageWrap").classList.add("face");
+      showPage(`<button class="closeBtn" type="button" onclick="dtClosePaper()">✕</button>
+        <div class="who">${avatarHTML(k, true)}<div><div class="name">${escapeHTML(name)}</div><div class="line">${escapeHTML(line)}</div></div></div>
+        <p class="small">${escapeHTML(st[i] < 0 ? "Everyday" : subLabel(st[i]))}${d[2] ? " · " + escapeHTML(d[2]) : ""}</p>
+        <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>
+        <div class="pnav">${dreamerK === k ? "<span></span>" : `<button type="button" onclick="dtDreamer()">${n.toLocaleString()} dream${n > 1 ? "s" : ""} ${grp ? "from" : "by"} ${escapeHTML(name)}</button>`}
+          <span><button type="button" onclick="dtStep(-1)" title="previous (←)">&larr;</button> ${groupCur + 1} / ${groupList.length.toLocaleString()} <button type="button" onclick="dtStep(1)" title="next (→)">&rarr;</button></span></div>`);
+    }
+    function closePaper() {
+      document.getElementById("pageWrap").style.display = "none";
+      document.getElementById("pageWrap").classList.remove("face");
+      document.getElementById("stage").classList.remove("reading");
+      if (dreamerK >= 0) closeDreamCard();
+      else if (skyPick) closeSky();
+      else if (groupK >= 0) { groupCur = -1; cardToken++; showCard(); viewNow = null; zoomTo(fullView); }
+    }
+    window.dtClosePaper = closePaper;
+    window.dtStep = k => stepWorld(k);
+    window.dtDreamer = () => { const i = groupList[groupCur]; closePaperQuiet(); openDreamer(personOf(i)); };
+    function closePaperQuiet() {
+      document.getElementById("pageWrap").style.display = "none";
+      document.getElementById("pageWrap").classList.remove("face");
+      document.getElementById("stage").classList.remove("reading");
+    }
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.getElementById("pageWrap").classList.contains("face")) { e.stopImmediatePropagation(); closePaper(); }
+    }, true);
+    // a click on the sky around the paper closes it
+    document.getElementById("pageWrap").addEventListener("click", e => e.stopPropagation());
     function openFull(i) {
       getDream(i).then(d => {
         const k = personOf(i), [name, line] = dreamerPeople[k], body = escapeHTML(d[0]);
