@@ -1969,6 +1969,7 @@
 
     function showPage(html) {
       // every paper opens the same way: big in the middle, the collage dimmed, only the stars shining
+      document.getElementById("pageWrap").style.setProperty("--paperH", Math.round(document.getElementById("stage").clientHeight * 0.78) + "px");
       document.getElementById("pageWrap").classList.add("face");
       document.getElementById("stage").classList.add("reading");
       const page = d3.select("#page").html(html).classed("show", false)
@@ -2534,7 +2535,7 @@
       g.count = 0;
     });
     for (let i = 0; i < N; i++) worldGroups.forEach(g => { if (g.ks.includes(st[i])) g.count++; });
-    const subLabel = k => k < 0 ? "Not sorted" : themes[k].label;
+    const subLabel = k => k < 0 ? "Everyday" : themes[k].label;
 
     const cats = d3.select("#cats");
     worldGroups.forEach((g, gi) => {
@@ -2581,7 +2582,7 @@
       groupList.sort((a, b) => sx[a] - sx[b]);                 // ← → walks left to right across the sky
       groupTree = d3.quadtree().x(i => sx[i]).y(i => sy[i]).addAll(groupList);
       sparkSet = new Set(groupList.slice().sort((x, y) => sr[y] - sr[x]).slice(0, 150)); sparkFor = -2;
-      groupCur = groupList.length ? Math.floor(Math.random() * groupList.length) : -1;
+      groupCur = -1;                                      // picking a world only lights its stars: a dream opens when you press one
       showCard();
     }
 
@@ -2822,9 +2823,9 @@
       #card.away { opacity: 0; pointer-events: none; }
       #pageWrap { z-index: 9 !important; }               /* "read in full" opens above the card */
       /* the dream paper in your face: big, in the middle; the collage dims and only the stars keep shining */
-      #pageWrap.face { left: 50% !important; top: 50% !important; bottom: auto !important; width: min(600px, 78%) !important;
+      #pageWrap.face { left: 50% !important; top: 50% !important; bottom: auto !important; width: min(560px, 62%) !important;
                        transform: translate(-50%, -50%) !important; }
-      #pageWrap.face #page { max-height: 74vh; }
+      #pageWrap.face #page { max-height: var(--paperH, 70vh); font-size: 17px; padding: 30px 36px 24px; }
       #page .pnav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 12px;
                     border-top: 1px solid rgba(43,29,14,.25); font: 13px "Courier New", monospace; color: rgba(43,29,14,.7); }
       #page .pnav button { border: 0; background: none; cursor: pointer; font: inherit; color: #2b1d0e; padding: 2px 4px; }
