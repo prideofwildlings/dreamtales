@@ -15,6 +15,7 @@
   <script src="dream-themes.js?v=38"></script>
   <script src="ambient-gris.js?v=10"></script>
   <script src="sky-stars.js?v=38"></script>
+  <script src="dreamers.js?v=1"></script>
   <style>
     body {
       margin: 0;
@@ -1931,8 +1932,11 @@
       ctx.globalCompositeOperation = "source-over";
       if (groupK >= 0 && groupCur >= 0) {           // TEST: ring around the dream you are reading
         const i = groupList[groupCur];
-        ctx.strokeStyle = "#f2d14b"; ctx.lineWidth = 1.6 / m.a;
-        ctx.beginPath(); ctx.arc(sx[i], sy[i], 9, 0, Math.PI * 2); ctx.stroke();
+        // a quiet white ring with a dot (like the markers on Sam Spratt's paintings), same size at any zoom
+        ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.4 / m.a;
+        ctx.beginPath(); ctx.arc(sx[i], sy[i], 9 / m.a, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1 / m.a;
+        ctx.beginPath(); ctx.arc(sx[i], sy[i], 15 / m.a, 0, Math.PI * 2); ctx.stroke();
       }
       if (lens) drawLens(m, box, dpr, t);
       requestAnimationFrame(drawSky);
@@ -1943,9 +1947,12 @@
     let focusK = -1, focusTree = null, focusLines = [];
     // TEST: a "world" = a group of constellations
     let groupK = -1, groupSet = null, groupSub = null, groupList = [], groupCur = -1, groupTree = null;
+    let dreamerK = -1;                                 // a dreamer whose stars are shown (click their name on the card)
+    const personOf = i => DREAMER_ABC.indexOf(dreamerOf[i]);
     let sparkSet = new Set(), sparkFor = -2;          // which stars get the (slow) sparkle shape
     function inF(i) {
       if (focusK >= 0) return st[i] === focusK;
+      if (groupK >= 0 && dreamerK >= 0) return personOf(i) === dreamerK;   // one dreamer's stars, all over the sky
       if (groupK >= 0) return groupSet.has(st[i]) && (groupSub === null || st[i] === groupSub);
       return false;
     }
@@ -2346,6 +2353,134 @@
       const cl = lit && clusters.find(c => c.nodes === lit);
       if (cl && groupK < 0 && !svg.classed("zoomed")) { if (cl.open) { setLit(null); cl.open(); } else openJourney(cl); }
     });
+
+    // ---------- THE DREAM CARD: zoom to one star, a dreamer with a face, a short teaser ----------
+    // (ideas from Sam Spratt's LUCI archive: zoom into a detail, then a quiet paper card next to it)
+    // Picking a world shows its stars for a moment, then flies in to one dream; ← → flies from star to star.
+    // The card: the dreamer (avatar + name + who they are, from DreamBank), a few lines that fade out,
+    // "Read in full" (the torn book page) and "N dreams by ..." (that dreamer's stars across the whole sky).
+    const ZOOM = 0.45;                 // how much of the collage you see around the star (1 = all of it)
+    const INTRO = 1300;                // ms the whole world shows before flying in to the first dream
+    const AVATAR_COLORS = ["#c9a27e", "#9db4a0", "#b7a3c9", "#d6b26a", "#a6b8c8", "#c79b9b", "#b5b08a", "#9fb7b0"];
+    const dreamerCount = new Array(dreamerPeople.length).fill(0);
+    for (let i = 0; i < N; i++) dreamerCount[personOf(i)]++;
+    const initials = name => name.replace(/^(The|A|An) /, "").split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    function avatarHTML(k, big) {
+      const [name, , grp] = dreamerPeople[k];
+      return `<span class="ava${grp ? " grp" : ""}${big ? " big" : ""}" style="background:${AVATAR_COLORS[k % AVATAR_COLORS.length]}">${escapeHTML(initials(name))}</span>`;
+    }
+    // new parts of the card (the ← n / N → row stays as it was)
+    const cardEl = document.getElementById("card");
+    cardEl.insertAdjacentHTML("afterbegin", `<div class="back" id="cardBack"></div><div class="who" id="cardWho"></div>`);
+    document.getElementById("cardText").insertAdjacentHTML("afterend",
+      `<div class="acts"><button type="button" class="by" id="cardBy"></button><button type="button" class="full" id="cardFull">Read in full &rarr;</button></div>`);
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #card { width: 290px !important; transform: none !important; padding: 16px 18px 10px !important;
+              box-shadow: 0 12px 34px rgba(0,0,0,.38) !important; transition: opacity .45s; font-size: 12.5px !important; }
+      #card.away { opacity: 0; pointer-events: none; }
+      #pageWrap { z-index: 9 !important; }               /* "read in full" opens above the card */
+      #card .who { display: flex; align-items: center; gap: 11px; margin-bottom: 12px; cursor: pointer; }
+      #card .ava { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                   font: italic 14px Georgia, serif; color: #2a2350; box-shadow: inset 0 0 0 1px rgba(42,35,80,.18); }
+      #card .ava.grp { box-shadow: inset 0 0 0 1px rgba(42,35,80,.18), 0 0 0 3px #f4eedc, 0 0 0 4px rgba(42,35,80,.2); }
+      #card .who .name { font: 17px/1.15 Georgia, serif; color: #1d1a2e; }
+      #card .who:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+      #card .who .line { font: italic 11.5px/1.3 Georgia, serif; opacity: .6; margin-top: 2px; }
+      #card #cardId { font-size: 10.5px; letter-spacing: .04em; opacity: .5; margin-bottom: 8px; }
+      #card #cardText { max-height: 8.7em !important; overflow: hidden !important; padding-right: 0 !important;
+                        -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+      #card .acts { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
+      #card .acts .by { font-size: 10.5px; letter-spacing: .06em; opacity: .55; padding: 0; text-align: left; }
+      #card .acts .by:hover { opacity: .9; }
+      #card .acts .full { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px !important;
+                          border: 1px solid rgba(42,35,80,.3) !important; white-space: nowrap; }
+      #card .acts .full:hover { background: rgba(42,35,80,.06) !important; }
+      #card .row { justify-content: center !important; opacity: .45; font-size: 11px !important; margin-top: 10px !important; }
+      #card .row:hover { opacity: .8; }
+      #card .back { display: none; font-size: 10.5px; opacity: .55; margin: -4px 0 10px; cursor: pointer; }
+      #card .back:hover { opacity: .9; }
+      #page .who { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+      #page .ava { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                   font: italic 17px Georgia, serif; color: #2a2350; box-shadow: inset 0 0 0 1px rgba(42,35,80,.18); }
+      #page .who .name { font: 20px/1.15 Georgia, serif; } #page .who .line { font: italic 12.5px Georgia, serif; opacity: .65; }
+    </style>`);
+
+    let cardToken = 0, enteredAt = 0, viewNow = null;
+    function zoomToStar(i) {
+      const vw = W * ZOOM, vh = vw * H / W;
+      const vx = Math.max(0, Math.min(W - vw, sx[i] - vw * 0.4)), vy = Math.max(0, Math.min(H - vh, sy[i] - vh * 0.5));
+      viewNow = [vx, vy, vw, vh];
+      zoomTo(viewNow);
+    }
+    function placeCard(i) {                               // next to the star, on the side with room
+      const [vx, vy, vw, vh] = viewNow, cw = stageEl.clientWidth, ch = stageEl.clientHeight;
+      const px = (sx[i] - vx) / vw * cw, py = (sy[i] - vy) / vh * ch;
+      const w = cardEl.offsetWidth, h = cardEl.offsetHeight, gap = 34;
+      let left = px + gap; if (left + w > cw - 12) left = px - gap - w;
+      cardEl.style.left = Math.max(12, left) + "px";
+      cardEl.style.top = Math.max(12, Math.min(ch - h - 12, py - h * 0.3)) + "px";
+    }
+    function fillCard(i, d) {
+      const k = personOf(i), [name, line, grp] = dreamerPeople[k];
+      document.getElementById("cardWho").innerHTML =
+        `${avatarHTML(k)}<div><div class="name">${escapeHTML(name)}</div><div class="line">${escapeHTML(line)}</div></div>`;
+      d3.select("#cardId").text(`${subLabel(st[i])}${d && d[2] ? " · " + d[2] : ""}`);
+      d3.select("#cardText").text(d ? d[0] : "…");
+      const n = dreamerCount[k];
+      d3.select("#cardBy").text(dreamerK === k ? `all ${n.toLocaleString()} dreams` : `${n.toLocaleString()} dream${n > 1 ? "s" : ""} ${grp ? "from" : "by"} ${name}`);
+      const back = document.getElementById("cardBack");
+      back.style.display = dreamerK >= 0 ? "block" : "none";
+      back.innerHTML = dreamerK >= 0 ? `&larr; back to ${escapeHTML(worldGroups[groupK].name)}` : "";
+    }
+    showCard = function () {
+      const card = d3.select("#card");
+      if (groupK < 0 || groupCur < 0) { card.style("display", "none"); return; }
+      const i = groupList[groupCur], token = ++cardToken;
+      card.style("display", "block").classed("away", true);
+      d3.select("#cardPos").text(`${groupCur + 1} / ${groupList.length.toLocaleString()}`);
+      fillCard(i, null);
+      const dream = getDream(i);
+      const wait = Math.max(0, enteredAt + INTRO - performance.now());   // just picked the world: show it first
+      setTimeout(() => {
+        if (token !== cardToken || groupK < 0 || window.journeyOpen) return;
+        zoomToStar(i);
+        dream.then(d => {
+          if (token !== cardToken) return;
+          fillCard(i, d);
+          setTimeout(() => { if (token !== cardToken) return; placeCard(i); card.classed("away", false); }, 850);
+        });
+      }, wait);
+    };
+    function openFull(i) {
+      getDream(i).then(d => {
+        const k = personOf(i), [name, line] = dreamerPeople[k], body = escapeHTML(d[0]);
+        showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
+          <div class="who">${avatarHTML(k, true)}<div><div class="name">${escapeHTML(name)}</div><div class="line">${escapeHTML(line)}</div></div></div>
+          <p class="small">${escapeHTML(subLabel(st[i]))}${d[2] ? " · " + escapeHTML(d[2]) : ""}</p>
+          <p><span class="drop">${body.charAt(0)}</span>${body.slice(1)}</p>`);
+      });
+    }
+    function showDreamer(k) {                              // that dreamer's stars light up across the whole sky
+      const i = groupList[groupCur];
+      dreamerK = k; rebuildWorld();
+      const at = groupList.indexOf(i); if (at >= 0) { groupCur = at; showCard(); }
+    }
+    function backToWorld() {
+      const i = groupList[groupCur];
+      dreamerK = -1; rebuildWorld();
+      const at = groupList.indexOf(i); if (at >= 0) { groupCur = at; showCard(); }
+    }
+    d3.select("#cardFull").on("click", () => { if (groupCur >= 0) openFull(groupList[groupCur]); });
+    d3.select("#cardWho").on("click", () => { if (groupCur >= 0) showDreamer(personOf(groupList[groupCur])); });
+    d3.select("#cardBy").on("click", () => { if (groupCur < 0) return; const k = personOf(groupList[groupCur]); dreamerK === k ? null : showDreamer(k); });
+    d3.select("#cardBack").on("click", backToWorld);
+    const selectWorldBefore = selectWorld;
+    selectWorld = function (gi) {
+      dreamerK = -1; enteredAt = performance.now();
+      selectWorldBefore(gi);
+      if (gi < 0 && viewNow) { viewNow = null; zoomTo(fullView); }
+    };
+    document.getElementById("subs").addEventListener("click", () => { dreamerK = -1; }, true);   // a sub-theme: back to the world itself
 
     // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
     // Listens to the music (an analyser on the sound output) and finds its beats; with the sound off
