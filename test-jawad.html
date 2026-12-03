@@ -937,6 +937,7 @@
 
     function openWorld(event, d) {
       if (svg.classed("zoomed")) return;
+      if (typeof hideTag === "function") hideTag();
       svg.classed("zoomed", true);
       openNode = this;
       openNext = this.nextSibling;
@@ -2511,14 +2512,42 @@
     });
 
 
+    // ---- THE HOVER TAG (like a game name above its tile on the Switch): a small glass label just above the piece ----
+    const tagEl = document.createElement("div"); tagEl.id = "ptag"; document.getElementById("stage").appendChild(tagEl);
+    document.head.insertAdjacentHTML("beforeend", `<style>
+      #ptag { position: absolute; z-index: 7; pointer-events: none; white-space: nowrap; transform: translate(-50%, calc(-100% + 6px));
+              font: 13px Georgia, serif; color: #fff; padding: 5px 12px; border-radius: 999px; opacity: 0; transition: opacity .2s, transform .25s;
+              background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05)), rgba(20,18,32,.38);
+              border: 1px solid rgba(255,255,255,.42); text-shadow: 0 1px 4px rgba(0,0,0,.5);
+              -webkit-backdrop-filter: blur(8px) saturate(170%); backdrop-filter: blur(8px) saturate(170%);
+              box-shadow: inset 1px 1px 0 rgba(255,255,255,.4), 0 6px 18px rgba(0,0,0,.3); }
+      #ptag.show { opacity: 1; transform: translate(-50%, -100%); }
+      #ptag .n { font: 11px "Courier New", monospace; color: rgba(255,255,255,.7); margin-left: 6px; }
+      #ptag .go { margin-left: 6px; font-size: 10px; opacity: .75; }
+    </style>`);
+    function showTag(node, box, world, themeId) {
+      const stR = document.getElementById("stage").getBoundingClientRect();
+      let cx, top;
+      if (box) {                                           // a given collage box (garden, castle: their visible part)
+        const m = svg.node().getScreenCTM();
+        cx = m.a * (box.tx != null ? box.tx : box.x + box.w / 2) + m.e - stR.left; top = m.d * (box.ty != null ? box.ty : box.y) + m.f - stR.top;
+      } else { const r = node.getBoundingClientRect(); cx = r.left + r.width / 2 - stR.left; top = r.top - stR.top; }
+      const k = themes.findIndex(t => t.id === themeId);
+      let n = 0; if (k >= 0) for (let i = 0; i < N; i++) if (st[i] === k) n++;
+      tagEl.innerHTML = `${escapeHTML(world)}${n ? `<span class="n">${n.toLocaleString()} dreams</span>` : ""}<span class="go">&#9656;</span>`;
+      tagEl.style.left = Math.max(80, Math.min(stR.width - 80, cx)) + "px";
+      tagEl.style.top = Math.max(40, top - 8) + "px";
+      tagEl.classList.add("show");
+    }
+    function hideTag() { tagEl.classList.remove("show"); }
+    svg.on("mouseleave.tag", hideTag);
+
     // ---------- 7. HOVER + CLICK ----------
     worldPieces
       .on("mouseover", (event, d) => {
-        if (!svg.classed("zoomed")) d3.select("#message").html(`<span class="h">Dreams of ${escapeHTML(d.world)}</span>`);   // TEST: no "click to open"
+        if (!svg.classed("zoomed")) showTag(event.currentTarget.querySelector(".art") || event.currentTarget, null, d.world, d.themeId);   // a small tag above the piece
       })
-      .on("mouseout", () => {
-        if (!svg.classed("zoomed")) d3.select("#message").text(restMessage);
-      })
+      .on("mouseout", () => hideTag())
       .on("click", openWorld);
 
 
@@ -2734,8 +2763,8 @@
       // a cluster that opens a world (the Little Prince cluster = Journeys, Noah's garden = Fear)
       const cl = g && clusters.find(c => c.nodes === g);
       svg.classed("journey-hover", !!cl);
-      if (cl) d3.select("#message").html(`<span class="h">Dreams of ${cl.world}</span>`);
-      else if (wasJourney) d3.select("#message").text(restMessage);
+      if (cl) { const dd = d3.select(cl.nodes[0]).datum() || {}; showTag(cl.nodes[0], dd.w ? dd : null, cl.world, dd.themeId); }
+      else if (wasJourney) hideTag();
       wasJourney = !!cl;
     }
     let wasJourney = false;
@@ -2758,14 +2787,14 @@
       const castle = svg.node().querySelector(":scope > g.castle-r1");
       if (castle) {                                        // Noah's new castle: zooms in like the dragon, its stars around it
         const t = dreamThemes.themes.find(t => t.id === "castle");
-        d3.select(castle).datum({ name: "castle", themeId: "castle", world: t.label, x: 0, y: 560, w: 380, h: 340 });
+        d3.select(castle).datum({ name: "castle", themeId: "castle", world: t.label, x: 0, y: 560, w: 380, h: 340, tx: 150, ty: 625 });
         clusters.push({ world: t.label, nodes: [castle], open: () => openWorld.call(castle, null, d3.select(castle).datum()) });
       }
       const garden = fearGroups[0];
       if (garden) {
         const t = dreamThemes.themes.find(t => t.id === "monsters"), b = garden.getBBox();
         // its box = the visible part (flowers, sign, grass), not the whole picture with its empty sky
-        d3.select(garden).datum({ name: "garden", themeId: "monsters", world: t.label, x: 990, y: 580, w: Math.min(450, b.x + b.width - 990), h: 320 });
+        d3.select(garden).datum({ name: "garden", themeId: "monsters", world: t.label, x: 990, y: 580, w: Math.min(450, b.x + b.width - 990), h: 320, tx: 1274, ty: 690 });   // tx/ty: where its hover tag sits (the sign)
         // the "Beware! Ogres" sign cut out on its own (garden-sign.png, same size and place as garden-back.png),
         // laid right over the flowers picture: when the garden opens only the sign and the butterflies stay bright
         const back = garden.querySelector('image[href="garden-back.png"]');
