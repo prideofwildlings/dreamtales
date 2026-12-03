@@ -444,6 +444,18 @@
     #contact p { margin: 0 0 8px; display: flex; flex-direction: column; }
     #contact .nm { font-size: 14px; } #contact a { color: rgba(255,255,255,.8); font: 12px "Courier New", monospace; text-underline-offset: 3px; }
     #contact a:hover { color: #fff; }
+    /* THE OPENING: the controls wait for the title, then arrive one by one with a small bounce */
+    #dreambar, #worlds, #sound, #fs { transition: opacity .7s, transform .7s cubic-bezier(.3,1.5,.5,1), filter .7s; }
+    html body.hide-bar #dreambar { opacity: 0 !important; pointer-events: none; transform: translateX(-50%) translateY(26px) !important; }
+    html body.hide-worlds #worlds { opacity: 0 !important; pointer-events: none; }
+    html body.hide-worlds:not(.full) #worlds { transform: translateY(10px); }
+    html body.hide-sound #sound, html body.hide-sound #fs { opacity: 0 !important; pointer-events: none; transform: scale(.6) !important; }
+    #enter { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); z-index: 7; pointer-events: none; white-space: nowrap;
+             font: italic 17px Georgia, serif; letter-spacing: .04em; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.7);
+             opacity: 0; transition: opacity .8s; }
+    body.awaiting #enter { opacity: 1; animation: enterPulse 2.4s ease-in-out infinite; }
+    @keyframes enterPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    body.awaiting #starsky, body.awaiting #map { cursor: pointer; }
     /* ABOUT: the same floating glass, on the right */
     #aboutBtn { position: absolute; right: 148px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
                 font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
@@ -500,9 +512,22 @@
   </style>
 </head>
 <body>
+  <script>
+    // THE OPENING: ?intro=a = staged entrance, ?intro=b = title screen ("click anywhere"). With no ?intro the page
+    // uses A, and only the first time in a browser session (reloading doesn't make you wait again).
+    (function () {
+      const q = new URLSearchParams(location.search).get("intro");
+      let seen = false; try { seen = sessionStorage.getItem("dt-intro-seen") === "1"; } catch (e) {}
+      const mode = q === "a" || q === "b" ? q : (seen ? "none" : "a");
+      window.DT_INTRO = mode;
+      if (mode !== "none") document.body.classList.add("intro", "hide-bar", "hide-worlds", "hide-sound");
+      try { sessionStorage.setItem("dt-intro-seen", "1"); } catch (e) {}
+    })();
+  </script>
 
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
+    <div id="enter">click anywhere to enter the sky</div>
     <div id="hint"><b>&larr;</b><b>&rarr;</b> next dream &nbsp;·&nbsp; <b>Esc</b> back &nbsp;·&nbsp; “dreams by …” shows all their stars</div>
     <div id="contact"><div class="rhead"><span>Contact</span><button type="button" id="contactClose" aria-label="Close">&times;</button></div>
       <p><span class="nm">Jawad Alsalem</span><a href="mailto:jma2299@columbia.edu">jma2299@columbia.edu</a></p>
@@ -685,14 +710,18 @@
     // the letters wiggle in stop motion (8 times a second), even though the rocket moves smoothly
     let wiggleTick = -1;
     const titleStart = performance.now();
+    // B (title screen): the letters wiggle until you click; your click launches the rocket
+    let launchAt = window.DT_INTRO === "b" ? Infinity : WIGGLE_FOR;
+    window.dtLaunch = () => { if (launchAt === Infinity) launchAt = (performance.now() - titleStart) / 1000; };
+    let introDone = false;
     function titleFrame(now) {
       const t = (now - titleStart) / 1000;
 
       // THE ROCKET
       let nose = null;                                       // where the tip of the rocket is
-      if (t >= WIGGLE_FOR) {
+      if (t >= launchAt) {
         flyerImg.attr("href", "rocket.png");                 // engine on
-        const L = Math.min(pathLen, flown(t - WIGGLE_FOR));
+        const L = Math.min(pathLen, flown(t - launchAt));
         const pt = flightPath.node().getPointAtLength(L);
         const ahead = flightPath.node().getPointAtLength(Math.min(pathLen, L + 3));
         const ang = Math.atan2(ahead.y - pt.y, ahead.x - pt.x);
@@ -730,8 +759,12 @@
         return `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${r.toFixed(1)}) scale(${sc.toFixed(3)})`;
       });
 
+      // every letter has burst away: the opening is over, the controls can come in (A and B)
+      if (!introDone && tiles.data().every(d => d.hit !== null)) {
+        introDone = true; setTimeout(() => dispatchEvent(new Event("dt-intro-done")), 700);
+      }
       const flightTime = (pathLen - 0.5 * SPEED * LIFTOFF) / SPEED + LIFTOFF;
-      if (t > WIGGLE_FOR + flightTime + BLOWN + 0.3) {          // all gone: clean up,
+      if (t > launchAt + flightTime + BLOWN + 0.3) {          // all gone: clean up,
         titleLayer.remove();
         scheduleRocketPass();                                  // and from now on the rocket comes back now and then
         return;
@@ -4156,6 +4189,35 @@
         if (!c) hint.classList.remove("show");
         wasCarding = c;
       }, 300);
+    })();
+  </script>
+  <script>
+    // ---- THE OPENING, choreographed ----
+    (function () {
+      const mode = window.DT_INTRO;
+      if (mode === "none") return;
+      const B = document.body;
+      function chime(step) {                               // a soft tuned note as each part arrives (only with sound on)
+        if (typeof soundOn !== "undefined" && soundOn && audio) audio.eng.star("none", 0, null, step * 0.4 - 0.4, "touch", 0.5, 0.3 + step * 0.2, step);
+      }
+      function arrive() {                                  // 1 the search bar rises, 2 the worlds, 3 the sound + fullscreen
+        setTimeout(() => { B.classList.remove("hide-bar"); chime(0); }, 0);
+        setTimeout(() => { B.classList.remove("hide-worlds"); chime(1); }, 650);
+        setTimeout(() => { B.classList.remove("hide-sound", "intro"); chime(2); }, 1250);
+      }
+      addEventListener("dt-intro-done", arrive, { once: true });
+      setTimeout(arrive, 15000);                           // safety: never leave the page without its controls
+      if (mode === "b") {
+        const enter = () => {
+          if (!B.classList.contains("awaiting")) return;
+          B.classList.remove("awaiting");
+          if (window.dtLaunch) window.dtLaunch();
+        };
+        setTimeout(() => B.classList.add("awaiting"), 1200);   // the invitation fades in after the letters appear
+        // the first click (anywhere) only starts the journey; it doesn't also pick a star
+        document.addEventListener("click", e => { if (B.classList.contains("awaiting")) { e.stopPropagation(); e.preventDefault(); enter(); } }, true);
+        document.addEventListener("keydown", e => { if (B.classList.contains("awaiting") && (e.key === "Enter" || e.key === " ")) enter(); });
+      }
     })();
   </script>
 </body>
