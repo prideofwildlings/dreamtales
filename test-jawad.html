@@ -212,9 +212,16 @@
     #map .piece.hl .art { transform: translate(-4px, -8px) rotate(-1.5deg) scale(1.04); }
     /* Noah's new pieces lift the same way (the whole piece, on top of its own animation) */
     html #map > g:is(.corner, .castle-r1, .staff-surf, .nyc, .delorean, .astronaut, .couple-cloud, .garden, .fish-school, .shooting) {
-      transform-box: fill-box; transform-origin: center; transition: translate .25s, rotate .25s, scale .25s, filter .6s; }
+      transform-box: fill-box; transform-origin: center; transition: translate .25s, rotate .25s, scale .25s, filter .6s, opacity .6s; }
     html #map > g:is(.corner, .castle-r1, .staff-surf, .nyc, .delorean, .astronaut, .couple-cloud, .garden, .fish-school, .shooting).hl {
       translate: -4px -8px; rotate: -1.5deg; scale: 1.04; }
+    /* exploring a world from the list below: only its stars shine, Noah's pieces dim like the rest */
+    html #map > g.space-hole-layer { transition: filter .6s, opacity .6s; }
+    html #map.grouped:not(.jopen) > g:is(.corner, .castle-r1, .staff-surf, .nyc, .delorean, .astronaut, .couple-cloud, .garden, .fish-school, .shooting, .space-hole-layer, .stairs),
+    html #map.grouped:not(.jopen) > g:not([class]):has(image[href^="rocket"]) {
+      opacity: .12 !important; pointer-events: none; transition: opacity .6s; }
+    /* the garden opened (Monsters & ghosts): it stays bright while the rest darkens */
+    #map.zoomed g.garden.active { filter: none !important; }
     #map.journey-hover { cursor: pointer; }
     /* the Journeys cluster opened: same look as an opened piece (cluster bright, the rest darker, title in the middle) */
     #map.grouped.jopen .piece, #map.grouped.jopen .piece-added, #map.grouped.jopen .piece-whale { opacity: 1; filter: brightness(.3) saturate(.6); }
@@ -2273,7 +2280,8 @@
     const JOURNEY = ["planets", "83d789dfc19de3ad2c71356b60010249", "8636b0fea53bdbef9945414e03c6c44d", "d4fbfbfddb4061c1d44f511c70638752",
                      "502501b39f1938cd1a23cc3c5c654b1f", "40e980ec852156d6c79ddc5f03e580e0", "a485352942270a9560e658d417f3c74c"];
     let journeyGroups = null;
-    // Noah's garden corner (flowers, "Beware! Ogres" sign, grass, butterflies) is one piece too: it opens the "Fear" world
+    // Noah's garden corner (flowers, "Beware! Ogres" sign, grass, butterflies) is one piece too: like the dragon,
+    // it zooms in and opens the "Monsters & ghosts" stars
     let fearGroups = null;
     const clusters = [];                                  // [{ world, nodes }]
     function findJourney() {
@@ -2282,7 +2290,13 @@
         : (document.querySelector(`image[href$="${n}.png"]`) || {}).closest?.(".piece-added")).filter(Boolean);
       fearGroups = [...svg.node().querySelectorAll(":scope > g.garden")];
       clusters.length = 0;
-      clusters.push({ world: "Journeys", nodes: journeyGroups }, { world: "Fear", nodes: fearGroups });
+      clusters.push({ world: "Journeys", nodes: journeyGroups });
+      const garden = fearGroups[0];
+      if (garden) {
+        const t = dreamThemes.themes.find(t => t.id === "monsters"), b = garden.getBBox();
+        d3.select(garden).datum({ name: "garden", themeId: "monsters", world: t.label, x: b.x, y: b.y, w: b.width, h: b.height });
+        clusters.push({ world: t.label, nodes: fearGroups, open: () => openWorld.call(garden, null, d3.select(garden).datum()) });
+      }
     }
     addEventListener("load", () => setTimeout(findJourney, 350));
     window.journeyOpen = false;
@@ -2311,7 +2325,7 @@
     }
     svg.on("click.journey", () => {
       const cl = lit && clusters.find(c => c.nodes === lit);
-      if (cl && groupK < 0 && !svg.classed("zoomed")) openJourney(cl);
+      if (cl && groupK < 0 && !svg.classed("zoomed")) { if (cl.open) { setLit(null); cl.open(); } else openJourney(cl); }
     });
 
     // ---------- TEST: DANCE PARTY inside "Music & dance" ----------
