@@ -296,6 +296,37 @@
             color: #ece6da; font-family: "Courier New", monospace; padding: 22px 0 18px 26px; box-sizing: border-box;
             transform: translateX(-100%); transition: transform .45s cubic-bezier(.2,.7,.2,1); display: flex; flex-direction: column; }
     #rail.open { transform: none; }
+    /* the panel in the same Apple glass as the search bar: floating, rounded, see-through with a glossy rim */
+    #rail { top: 12px !important; left: 12px !important; bottom: 12px !important; width: 262px !important; border-radius: 22px;
+            transform: translateX(calc(-100% - 20px)) !important; overflow: hidden;
+            background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.04)), rgba(16,14,28,.42) !important;
+            border: 1px solid rgba(255,255,255,.42);
+            -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(1.05); backdrop-filter: blur(14px) saturate(170%) brightness(1.05);
+            box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset -1px -1px 0 rgba(255,255,255,.15), 0 12px 34px rgba(0,0,0,.35); }
+    #rail.open { transform: none !important; }
+    #rail::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+                    background: linear-gradient(170deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.05) 30%, rgba(255,255,255,0) 50%); }
+    #rail > * { position: relative; }
+    #rail .rhead { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+    #rail .rhead button { width: 26px; height: 26px; border-radius: 50%; line-height: 22px; padding: 0; color: #fff !important;
+                          background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35) !important; }
+    #rail .rnote, #railList .th small { color: rgba(255,255,255,.62) !important; }
+    #railList .th { color: #fff !important; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+    #railList .th::before { border-color: rgba(255,255,255,.7) !important; background: rgba(255,255,255,.08) !important; }
+    #railList .tier::before, #railList .who::before { background: rgba(255,255,255,.25) !important; }
+    #railList .who { color: rgba(255,255,255,.82) !important; border-radius: 10px; padding: 4px 6px 4px 0 !important;
+                     transition: background .2s, transform .18s cubic-bezier(.3,1.6,.5,1); text-shadow: 0 1px 4px rgba(0,0,0,.35); }
+    #railList .who:hover { background: rgba(255,255,255,.1); color: #fff !important; }
+    #railList .who.on { background: rgba(255,255,255,.16); color: #fff !important;
+                        box-shadow: 0 0 0 1.5px rgba(255,248,230,.85), 0 0 14px rgba(255,236,190,.4); }
+    #railList .who .rk, #railList .who .n { color: rgba(255,255,255,.5) !important; }
+    #railList .who .ava.grp, #railList .who.on .ava { box-shadow: 0 0 0 2px rgba(255,255,255,.12), 0 0 0 3px rgba(255,255,255,.7) !important; }
+    #railList .sub::before { background: rgba(255,248,230,.85) !important; }
+    #railList .sub button { color: rgba(255,255,255,.66) !important; border-radius: 8px; padding: 3px 6px 3px 0 !important; }
+    #railList .sub button:hover { color: #fff !important; background: rgba(255,255,255,.08); }
+    #railList .sub button.on { color: #fff !important; background: rgba(255,255,255,.14); }
+    #railList .sub button::before { background: rgba(255,255,255,.3) !important; }
+    #railList { scrollbar-color: rgba(255,255,255,.3) transparent !important; }
     #rail .rhead { display: flex; justify-content: space-between; align-items: baseline; padding-right: 18px;
                    font: 22px Georgia, serif; }
     #rail .rhead button { border: 0; background: none; color: #8a847a; font-size: 20px; cursor: pointer; }
@@ -328,6 +359,54 @@
     #railList .sub button:hover { color: #ece6da; }
     #railList .sub button.on { color: #fff; font-weight: bold; }
     #railList .sub button.on::before { background: #ece6da; width: 12px; height: 2px; }
+    /* ===== CONTROLS: Apple-style glass + Nintendo-style feedback =====
+       In fullscreen the worlds sit in one glass dock above the search bar, the buttons in one glass cluster at the
+       top right; the open world glows like a selected tile on the Switch. Everything fades out when the mouse rests. */
+    :root { --glass-bg: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04));
+            --glass-rim: 1px solid rgba(255,255,255,.42);
+            --glass-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset -1px -1px 0 rgba(255,255,255,.15), 0 8px 24px rgba(0,0,0,.3); }
+    body.full #worlds { left: 50% !important; right: auto; bottom: calc(3vh + 62px) !important; transform: translateX(-50%);
+                        display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px;
+                        background: var(--glass-bg); border: var(--glass-rim); box-shadow: var(--glass-shadow);
+                        -webkit-backdrop-filter: blur(8px) saturate(170%); backdrop-filter: blur(8px) saturate(170%); }
+    body.full.grouped #worlds { bottom: 3vh !important; }        /* the search bar steps away while a world is open */
+    body.full #cats { flex-direction: row !important; align-items: center; gap: 4px !important; order: 1; }
+    body.full #cats button, body.full #dreamersBtn {
+      display: inline-block; position: static; border: 0 !important; border-radius: 999px; padding: 6px 13px !important;
+      font: 13.5px Georgia, serif !important; color: rgba(255,255,255,.78) !important; text-shadow: 0 1px 4px rgba(0,0,0,.5);
+      background: transparent; transition: background .2s, transform .18s cubic-bezier(.3,1.6,.5,1), box-shadow .3s, color .2s; }
+    body.full #dreamersBtn { order: 2; margin-left: 4px; position: relative !important; right: auto !important; top: auto !important; }
+    body.full #dreamersBtn::before { content: ""; position: absolute; left: -5px; top: 22%; bottom: 22%; width: 1px; background: rgba(255,255,255,.3); }
+    body.full #cats button:hover, body.full #dreamersBtn:hover { background: rgba(255,255,255,.14); color: #fff !important; transform: scale(1.06); }
+    body.full #cats button.on, body.full #dreamersBtn.on { color: #fff !important; background: rgba(255,255,255,.2);
+      box-shadow: 0 0 0 2px rgba(255,248,230,.95), 0 0 16px 2px rgba(255,236,190,.55); animation: tileGlow 2.4s ease-in-out infinite; }
+    @keyframes tileGlow { 50% { box-shadow: 0 0 0 2px rgba(255,248,230,.95), 0 0 24px 5px rgba(255,236,190,.75); } }
+    body.full #cats .pct { color: rgba(255,255,255,.6); }
+    /* top-right cluster in fullscreen: fullscreen button next to the sound button, same glass circle */
+    body.full #fs { top: 18px !important; bottom: auto !important; right: 64px !important; width: 38px; height: 38px; padding: 0 !important;
+                    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                    background: var(--glass-bg); border: var(--glass-rim) !important; box-shadow: var(--glass-shadow);
+                    -webkit-backdrop-filter: blur(5px) saturate(170%); backdrop-filter: blur(5px) saturate(170%); }
+    body.full #fs svg { width: 16px; height: 16px; }
+    body.full #fs path { stroke: #fff !important; }
+    #back, #sound, body.full #fs { transition: background .2s, transform .18s cubic-bezier(.3,1.6,.5,1), opacity .6s, box-shadow .3s; }
+    #back:hover, #sound:hover, body.full #fs:hover { transform: scale(1.08) !important; }
+    /* the sound button: little moving bars while the sound is on */
+    #sound .bars { display: none; gap: 2px; align-items: flex-end; height: 13px; }
+    #sound .bars i { width: 3px; background: #fff; border-radius: 2px; animation: bar 1.1s ease-in-out infinite; }
+    #sound .bars i:nth-child(2) { animation-delay: -.35s; } #sound .bars i:nth-child(3) { animation-delay: -.7s; }
+    @keyframes bar { 0%, 100% { height: 4px; } 50% { height: 13px; } }
+    #sound.on .ico { display: none; } #sound.on .bars { display: inline-flex; vertical-align: middle; }
+    /* auto-hide (fullscreen): controls fade when the mouse rests, come back when it moves */
+    body.full.idle #worlds, body.full.idle #fs, body.full.idle #sound, body.full.idle #dreambar, body.full.idle #back { opacity: 0; pointer-events: none; }
+    body.full #worlds, #dreambar { transition: opacity .6s, bottom .4s; }
+    /* the hint line under an open dream (shown the first few times) */
+    #hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 7; pointer-events: none;
+            font: 11.5px "Courier New", monospace; letter-spacing: .03em; color: rgba(255,255,255,.88); white-space: nowrap;
+            padding: 6px 14px; border-radius: 999px; background: var(--glass-bg); border: var(--glass-rim); box-shadow: var(--glass-shadow);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .6s; }
+    #hint.show { opacity: 1; }
+    #hint b { font-weight: normal; padding: 1px 6px; margin: 0 2px; border-radius: 5px; background: rgba(255,255,255,.18); }
     /* BRIGHT / DARK: two small circles under the collage, on the right (like the ones on Sam Spratt's site) */
     #worlds { position: relative; }
     #mode { position: absolute; right: 0; top: 2px; display: flex; gap: 10px; }
@@ -353,6 +432,7 @@
 
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
+    <div id="hint"><b>&larr;</b><b>&rarr;</b> next dream &nbsp;·&nbsp; <b>Esc</b> back &nbsp;·&nbsp; click the name for all their dreams</div>
     <div id="rail"><div class="rhead"><span>Dreamers</span><button type="button" id="railClose" aria-label="Close">&times;</button></div><div class="rnote">ranked by how many dreams they wrote down</div><div id="railList"></div></div>
     <button id="sound" type="button" title="Sound off">&#9835;</button>
     <button id="back" title="Back to the collage">&larr;</button>
@@ -2152,11 +2232,11 @@
     let focusK = -1, focusTree = null, focusLines = [];
     // TEST: a "world" = a group of constellations
     let groupK = -1, groupSet = null, groupSub = null, groupList = [], groupCur = -1, groupTree = null;
-    let dreamerK = -1, dreamerTheme = -1, dreamerTree = null;                                 // a dreamer whose stars are shown (click their name on the card)
+    let dreamerK = -1, dreamerTheme = null, dreamerTree = null;   // dreamerTheme: null = all their themes                                 // a dreamer whose stars are shown (click their name on the card)
     const personOf = i => DREAMER_ABC.indexOf(dreamerOf[i]);
     let sparkSet = new Set(), sparkFor = -2;          // which stars get the (slow) sparkle shape
     function inF(i) {
-      if (dreamerK >= 0) return personOf(i) === dreamerK && (dreamerTheme < 0 || st[i] === dreamerTheme);   // one dreamer's stars, all over the sky
+      if (dreamerK >= 0) return personOf(i) === dreamerK && (dreamerTheme === null || st[i] === dreamerTheme);   // one dreamer's stars, all over the sky
       if (focusK >= 0) return st[i] === focusK;
       if (groupK >= 0) return groupSet.has(st[i]) && (groupSub === null || st[i] === groupSub);
       return false;
@@ -2638,7 +2718,7 @@
       const [vx, vy, vw, vh] = viewNow, cw = stageEl.clientWidth, ch = stageEl.clientHeight;
       const px = (sx[i] - vx) / vw * cw, py = (sy[i] - vy) / vh * ch;
       const w = cardEl.offsetWidth, h = cardEl.offsetHeight, gap = 34;
-      const minL = document.getElementById("rail")?.classList.contains("open") ? 288 : 12;   // stay clear of the dreamers panel
+      const minL = document.getElementById("rail")?.classList.contains("open") ? 290 : 12;   // stay clear of the dreamers panel
       let left = px + gap; if (left + w > cw - 12) left = px - gap - w;
       if (left < minL) left = Math.min(cw - w - 12, px + gap);
       cardEl.style.left = Math.max(minL, left) + "px";
@@ -2773,7 +2853,7 @@
         `<button type="button" data-t="${t}" class="${t === dreamerTheme ? "on" : ""}"><span>${escapeHTML(t < 0 ? "Everyday" : subLabel(t))}</span><span class="n">${n.toLocaleString()}</span></button>`).join("");
       on.after(sub);
       sub.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-        const t = +b.dataset.t; dreamerTheme = dreamerTheme === t ? -1 : t;
+        const t = +b.dataset.t; dreamerTheme = dreamerTheme === t ? null : t;
         groupCur = -1; cardToken++; showCard(); rebuildSky(); viewNow = null; zoomTo(fullView); markRail(true);
       }));
       on.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -2784,7 +2864,7 @@
     function openDreamer(k) {
       if (window.journeyOpen || groupK >= 0) selectWorld(-1);
       if (svg.classed("zoomed")) closeWorld();
-      skyPick = true; dreamerK = k; dreamerTheme = -1; rebuildSky();
+      skyPick = true; dreamerK = k; dreamerTheme = null; rebuildSky();
       groupCur = -1; cardToken++; showCard();
       svg.classed("grouped", true);                        // the same dimming as a world
       viewNow = null; zoomTo(fullView);
@@ -2795,7 +2875,7 @@
     }
     function closeDreamer() {
       if (dreamerK < 0) return;
-      dreamerTheme = -1; svg.classed("grouped", false);
+      dreamerTheme = null; svg.classed("grouped", false);
       if (skyPick) closeSky(); else { dreamerK = -1; rebuildWorld(); }
       markRail(true);
     }
@@ -3871,6 +3951,49 @@
       let m = "bright"; try { m = localStorage.getItem("dreamtales-mode") || "bright"; } catch (e) {}
       setMode(m);
       document.querySelectorAll("#mode button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.m)));
+    })();
+  </script>
+  <script>
+    // ---- controls: sound bars, soft ticks, auto-hide, the hint line ----
+    (function () {
+      const sound = document.getElementById("sound");
+      const icon = () => { sound.innerHTML = '<span class="ico">&#9835;</span><span class="bars"><i></i><i></i><i></i></span>'; };
+      icon(); sound.addEventListener("click", () => setTimeout(icon, 0));
+      // a soft "tok" when you move onto a control (the star-touch sound: tuned to the chord, quiet), like a console menu
+      let lastTick = 0;
+      function tick(el) {
+        if (typeof soundOn === "undefined" || !soundOn || !audio || performance.now() - lastTick < 90) return;
+        lastTick = performance.now();
+        const r = el.getBoundingClientRect(), pan = (r.left + r.width / 2) / innerWidth * 1.4 - 0.7;
+        audio.eng.star("none", 0, null, pan, "touch", 0.45, 0.35 + 0.3 * (r.left / innerWidth), Math.round(r.left));
+      }
+      document.addEventListener("mouseover", e => {
+        const el = e.target.closest && e.target.closest("#cats button, #subs button, #dreamersBtn, #mode button, #sound, #back, #fs, #railList button, #card button, #dreamForm button");
+        if (el && !el.contains(e.relatedTarget)) tick(el);
+      });
+      // auto-hide in fullscreen: 3 s without moving -> the controls fade; any movement brings them back
+      let idleT = 0;
+      const busy = () => document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) ||
+                         document.body.classList.contains("carding") || document.getElementById("rail").classList.contains("open");
+      function wake() {
+        document.body.classList.remove("idle"); clearTimeout(idleT);
+        idleT = setTimeout(() => { if (!busy()) document.body.classList.add("idle"); else wake(); }, 3000);
+      }
+      ["mousemove", "mousedown", "keydown", "wheel", "touchstart"].forEach(ev => addEventListener(ev, wake, { passive: true }));
+      wake();
+      // the hint under an open dream: the first 4 times, for a few seconds
+      const hint = document.getElementById("hint");
+      let seen = 0; try { seen = +localStorage.getItem("dreamtales-hints") || 0; } catch (e) {}
+      let wasCarding = false, hintT = 0;
+      setInterval(() => {
+        const c = document.body.classList.contains("carding");
+        if (c && !wasCarding && seen < 4) {
+          seen++; try { localStorage.setItem("dreamtales-hints", seen); } catch (e) {}
+          hint.classList.add("show"); clearTimeout(hintT); hintT = setTimeout(() => hint.classList.remove("show"), 5500);
+        }
+        if (!c) hint.classList.remove("show");
+        wasCarding = c;
+      }, 300);
     })();
   </script>
 </body>
