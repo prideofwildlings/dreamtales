@@ -222,6 +222,7 @@
       opacity: .12 !important; pointer-events: none; transition: opacity .6s; }
     /* the garden opened (Monsters & ghosts): it stays bright while the rest darkens */
     #map.zoomed g.garden.active { filter: none !important; }
+    #map.zoomed g.garden.active > image:not(.ogre-sign) { filter: brightness(.3) saturate(.6); transition: filter .6s; }
     #map.journey-hover { cursor: pointer; }
     /* the Journeys cluster opened: same look as an opened piece (cluster bright, the rest darker, title in the middle) */
     #map.grouped.jopen .piece, #map.grouped.jopen .piece-added, #map.grouped.jopen .piece-whale { opacity: 1; filter: brightness(.3) saturate(.6); }
@@ -2295,7 +2296,18 @@
       if (garden) {
         const t = dreamThemes.themes.find(t => t.id === "monsters"), b = garden.getBBox();
         d3.select(garden).datum({ name: "garden", themeId: "monsters", world: t.label, x: b.x, y: b.y, w: b.width, h: b.height });
-        clusters.push({ world: t.label, nodes: fearGroups, open: () => openWorld.call(garden, null, d3.select(garden).datum()) });
+        // the "Beware! Ogres" sign cut out on its own (garden-sign.png, same size and place as garden-back.png),
+        // laid right over the flowers picture: when the garden opens only the sign and the butterflies stay bright
+        const back = garden.querySelector('image[href="garden-back.png"]');
+        if (back) d3.select(back.parentNode).insert("image", () => back.nextSibling).attr("class", "ogre-sign")
+          .attr("href", "garden-sign.png").attr("x", back.getAttribute("x")).attr("y", back.getAttribute("y"))
+          .attr("width", back.getAttribute("width")).attr("height", back.getAttribute("height"));
+        clusters.push({ world: t.label, nodes: fearGroups, open: () => {
+          openWorld.call(garden, null, d3.select(garden).datum());
+          // like the dragon breathing fire: opening it makes Noah's butterflies burst out of the grass
+          const grass = garden.querySelector(":scope > path");
+          if (grass) grass.dispatchEvent(new MouseEvent("click", { bubbles: false }));
+        } });
       }
     }
     addEventListener("load", () => setTimeout(findJourney, 350));
