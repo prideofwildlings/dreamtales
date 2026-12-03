@@ -1821,7 +1821,7 @@
             if ((sx[i] - qx) ** 2 + (sy[i] - qy) ** 2 < reach * reach) {
               const tw = 0.6 + 0.4 * Math.sin(t * ss[i] + sp[i]);
               const k = (0.5 + sr[i] * 0.55) * (0.8 + 0.2 * tw);
-              if (groupK >= 0 && !inF(i) && i !== hovered) faint.rect(sx[i] - k * 0.3, sy[i] - k * 0.3, k * 0.6, k * 0.6);   // other worlds: faint
+              if ((groupK >= 0 || dreamerK >= 0) && !inF(i) && i !== hovered) faint.rect(sx[i] - k * 0.3, sy[i] - k * 0.3, k * 0.6, k * 0.6);   // other worlds: faint
               else sparkle(sa[i] > 0.8 || i === hovered || groupK >= 0 ? bright : path, sx[i], sy[i], i === hovered ? k * 2.2 : k);
             }
           } while ((node = node.next));
@@ -1930,7 +1930,7 @@
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
-      if (groupK >= 0 && groupCur >= 0) {           // TEST: ring around the dream you are reading
+      if ((groupK >= 0 || skyPick) && groupCur >= 0 && groupList[groupCur] !== undefined) {   // ring around the dream you are reading
         const i = groupList[groupCur];
         // a quiet white ring with a dot (like the markers on Sam Spratt's paintings), same size at any zoom
         ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.4 / m.a;
@@ -1951,12 +1951,12 @@
     const personOf = i => DREAMER_ABC.indexOf(dreamerOf[i]);
     let sparkSet = new Set(), sparkFor = -2;          // which stars get the (slow) sparkle shape
     function inF(i) {
+      if (dreamerK >= 0) return personOf(i) === dreamerK;   // one dreamer's stars, all over the sky
       if (focusK >= 0) return st[i] === focusK;
-      if (groupK >= 0 && dreamerK >= 0) return personOf(i) === dreamerK;   // one dreamer's stars, all over the sky
       if (groupK >= 0) return groupSet.has(st[i]) && (groupSub === null || st[i] === groupSub);
       return false;
     }
-    function anyF() { return focusK >= 0 || groupK >= 0; }
+    function anyF() { return focusK >= 0 || groupK >= 0 || dreamerK >= 0; }
     function focusOn(piece) {
       focusK = themes.findIndex(t => t.id === piece.themeId);
       const idx = d3.range(N).filter(i => st[i] === focusK);
@@ -2053,7 +2053,7 @@
         if (hovered < 0) return;
         const i = hovered;
         d3.select("#note").style("display", "none");
-        if (typeof openFull === "function") { openFull(i); return; }
+        if (typeof pickStar === "function") { pickStar(i); return; }
         getDream(i).then(d => {
           const body = escapeHTML(d[0]);
           showPage(`<button class="closeBtn" type="button" onclick="document.getElementById('pageWrap').style.display='none'">✕</button>
@@ -2064,9 +2064,9 @@
         return;
       }
       if (groupK >= 0) { if (hovered >= 0) { groupCur = groupList.indexOf(hovered); showCard(); d3.select("#note").style("display", "none"); } return; }
-      if (hovered < 0) return;
+      if (hovered < 0) { if (skyPick) closeSky(); return; }   // empty sky: zoom back out
       const i = hovered;
-      if (typeof openFull === "function") { openFull(i); return; }   // the page with the dreamer's face and name
+      if (typeof pickStar === "function") { d3.select("#note").style("display", "none"); pickStar(i); return; }   // zoom to it + the card
       getDream(i).then(d => {
         const title = st[i] < 0 ? "An everyday dream" : `A dream of ${themes[st[i]].label}`;
         const body = escapeHTML(d[0]);
@@ -2432,11 +2432,12 @@
       d3.select("#cardBy").text(dreamerK === k ? `all ${n.toLocaleString()} dreams` : `${n.toLocaleString()} dream${n > 1 ? "s" : ""} ${grp ? "from" : "by"} ${name}`);
       const back = document.getElementById("cardBack");
       back.style.display = dreamerK >= 0 ? "block" : "none";
-      back.innerHTML = dreamerK >= 0 ? `&larr; back to ${escapeHTML(worldGroups[groupK].name)}` : "";
+      back.innerHTML = dreamerK >= 0 ? `&larr; back to ${escapeHTML(placeName())}` : "";
     }
     showCard = function () {
       const card = d3.select("#card");
-      if (groupK < 0 || groupCur < 0) { card.style("display", "none"); return; }
+      if ((groupK < 0 && !skyPick) || groupCur < 0) { card.style("display", "none").classed("picked", false); d3.select("body").classed("carding", false); return; }
+      card.classed("picked", skyPick); d3.select("body").classed("carding", true);
       const i = groupList[groupCur], token = ++cardToken;
       card.style("display", "block").classed("away", true);
       d3.select("#cardPos").text(`${groupCur + 1} / ${groupList.length.toLocaleString()}`);
@@ -2444,7 +2445,7 @@
       const dream = getDream(i);
       const wait = Math.max(0, enteredAt + INTRO - performance.now());   // just picked the world: show it first
       setTimeout(() => {
-        if (token !== cardToken || groupK < 0 || window.journeyOpen) return;
+        if (token !== cardToken || (groupK < 0 && !skyPick) || (window.journeyOpen && !skyPick)) return;
         zoomToStar(i);
         dream.then(d => {
           if (token !== cardToken) return;
@@ -2464,20 +2465,61 @@
     }
     function showDreamer(k) {                              // that dreamer's stars light up across the whole sky
       const i = groupList[groupCur];
-      dreamerK = k; rebuildWorld();
+      dreamerK = k; skyPick ? rebuildSky() : rebuildWorld();
       const at = groupList.indexOf(i); if (at >= 0) { groupCur = at; showCard(); }
     }
     function backToWorld() {
       const i = groupList[groupCur];
-      dreamerK = -1; rebuildWorld();
+      dreamerK = -1; skyPick ? rebuildSky() : rebuildWorld();
       const at = groupList.indexOf(i); if (at >= 0) { groupCur = at; showCard(); }
     }
     d3.select("#cardFull").on("click", () => { if (groupCur >= 0) openFull(groupList[groupCur]); });
     d3.select("#cardWho").on("click", () => { if (groupCur >= 0) showDreamer(personOf(groupList[groupCur])); });
     d3.select("#cardBy").on("click", () => { if (groupCur < 0) return; const k = personOf(groupList[groupCur]); dreamerK === k ? null : showDreamer(k); });
     d3.select("#cardBack").on("click", backToWorld);
+    // ---- the same card everywhere: on the open sky, in an opened piece (dragon...), in the Journeys cluster ----
+    // skyPick = a star was clicked outside a world picked from the list. ← → walks through the stars around
+    // (the opened piece's stars, or the whole sky); Esc, the back arrow or a click on empty sky zooms out.
+    let skyPick = false;
+    const byX = d3.range(N).sort((a, b) => sx[a] - sx[b]);
+    function placeName() {
+      if (groupK >= 0) return worldGroups[groupK].name;
+      if (focusK >= 0) return themes[focusK].label;
+      return "the sky";
+    }
+    function rebuildSky() {
+      groupList = dreamerK >= 0 || focusK >= 0 ? byX.filter(inF) : (window.journeyOpen && groupSet ? byX.filter(i => groupSet.has(st[i])) : byX);
+      sparkSet = new Set(groupList.slice().sort((x, y) => sr[y] - sr[x]).slice(0, 150)); sparkFor = -2;
+    }
+    function pickStar(i) {
+      if (groupK >= 0 && !window.journeyOpen) { groupCur = groupList.indexOf(i); showCard(); return; }   // a world from the list
+      if (!skyPick) { skyPick = true; dreamerK = -1; rebuildSky(); enteredAt = 0; }
+      let at = groupList.indexOf(i);
+      if (at < 0) { dreamerK = -1; rebuildSky(); at = groupList.indexOf(i); }
+      groupCur = at; showCard();
+    }
+    function closeSky() {
+      if (!skyPick) return;
+      skyPick = false; dreamerK = -1; groupCur = -1; cardToken++;
+      if (window.journeyOpen && groupSet) rebuildWorld(), groupCur = -1;
+      d3.select("#card").style("display", "none").classed("picked", false); d3.select("body").classed("carding", false);
+      if (focusK >= 0 && openNode) zoomTo(focusOn(d3.select(openNode).datum()));   // back to the opened piece
+      else if (!svg.classed("zoomed")) { viewNow = null; zoomTo(fullView); }
+    }
+    const closeWorldBefore = closeWorld;
+    closeWorld = function () { if (skyPick) { skyPick = false; dreamerK = -1; groupCur = -1; cardToken++; d3.select("#card").style("display", "none").classed("picked", false); d3.select("body").classed("carding", false); } return closeWorldBefore.apply(this, arguments); };
+    document.addEventListener("keydown", e => {
+      if (!skyPick || e.target.tagName === "INPUT") return;
+      if (e.key === "Escape") closeSky();
+      else if (groupK >= 0) return;                        // a world is open: its own keys already step
+      else if (e.key === "ArrowRight") stepWorld(1);
+      else if (e.key === "ArrowLeft") stepWorld(-1);
+    });
+    document.head.insertAdjacentHTML("beforeend", "<style>body.jopen #card.picked { display: block !important; }" +
+      "body.carding #message { opacity: 0; transition: opacity .4s; }</style>");   // the world's title steps aside for the card
     const selectWorldBefore = selectWorld;
     selectWorld = function (gi) {
+      if (skyPick) { skyPick = false; groupCur = -1; cardToken++; }
       dreamerK = -1; enteredAt = performance.now();
       selectWorldBefore(gi);
       if (gi < 0 && viewNow) { viewNow = null; zoomTo(fullView); }
