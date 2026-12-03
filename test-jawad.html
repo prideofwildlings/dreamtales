@@ -1416,6 +1416,83 @@
       }
     }
 
+    // ---- THE MOOD: opening a piece or a world tints the ambient with its own few notes ----
+    // While a world is open (the couple -> Love, the foxes -> Music & dance, a world from the list...), a few soft
+    // notes come now and then, always picked from the chord the ambient is playing, so they sit inside it.
+    // Each theme has its own small gesture: Love = two warm notes leaning on each other, Music & dance = a light
+    // arpeggio, Dragons / fear = a low note and its fifth, the moon / sky / flying = one high, long note...
+    // Everything is quiet, slow and drowned in a soft room. MOOD_VOLUME sets how present it is.
+    const MOOD_VOLUME = 0.035;
+    // reg = register (0 middle, + higher), steps = which chord notes, in order (0 = lowest near the register),
+    // gap = seconds between notes, dec = how long each note rings, lp = brightness, every = seconds between gestures
+    const MOOD = {
+      love:     { reg: 1,  steps: [0, 1],          gap: 0.42, dec: 4.0, lp: 1500, every: [5, 8] },
+      dance:    { reg: 1,  steps: [0, 1, 2, 1],    gap: 0.27, dec: 1.4, lp: 2300, every: [3.5, 5.5] },
+      house:    { reg: 0,  steps: [0],             gap: 0,    dec: 3.0, lp: 1000, every: [7, 11] },
+      family:   { reg: 0,  steps: [0, 1],          gap: 0.6,  dec: 3.0, lp: 1100, every: [7, 11] },
+      school:   { reg: 0,  steps: [1, 0],          gap: 0.5,  dec: 2.5, lp: 1200, every: [7, 11] },
+      none:     { reg: 0,  steps: [0],             gap: 0,    dec: 3.0, lp: 900,  every: [8, 12] },
+      travel:   { reg: 0,  steps: [0, 1, 2],       gap: 0.5,  dec: 2.5, lp: 1500, every: [6, 9] },
+      water:    { reg: 1,  steps: [2, 1, 0],       gap: 0.35, dec: 3.0, lp: 1800, every: [5, 8] },
+      castle:   { reg: 0,  steps: [0, 2],          gap: 0.7,  dec: 4.5, lp: 1300, every: [7, 10] },
+      chase:    { reg: -1, steps: [0, 0],          gap: 0.32, dec: 1.6, lp: 700,  every: [5, 8] },
+      death:    { reg: -1, steps: [0],             gap: 0,    dec: 6.0, lp: 500,  every: [8, 12] },
+      fire:     { reg: 0,  steps: [2, 1],          gap: 0.15, dec: 1.8, lp: 1600, every: [5, 8] },
+      storm:    { reg: -1, steps: [0, 1],          gap: 0.9,  dec: 5.0, lp: 450,  every: [8, 12] },
+      animals:  { reg: 0,  steps: [1, 0],          gap: 0.3,  dec: 1.6, lp: 1400, every: [5, 8] },
+      monsters: { reg: -1, steps: [0, 1],          gap: 1.1,  dec: 5.5, lp: 600,  every: [7, 11], wobble: true },
+      aliens:   { reg: 1,  steps: [0, 2],          gap: 0.8,  dec: 4.0, lp: 1800, every: [6, 9],  wobble: true },
+      dragons:  { reg: -1, steps: [0, 2],          gap: 0.12, dec: 5.0, lp: 550,  every: [6, 10] },
+      flying:   { reg: 2,  steps: [0, 1],          gap: 0.8,  dec: 5.0, lp: 2600, every: [6, 9] },
+      falling:  { reg: 2,  steps: [1, 0],          gap: 0.6,  dec: 4.0, lp: 2200, every: [6, 9] },
+      sky:      { reg: 2,  steps: [2, 1, 2],       gap: 0.35, dec: 4.0, lp: 3000, every: [5, 8] },
+      moon:     { reg: 2,  steps: [0],             gap: 0,    dec: 7.0, lp: 2400, every: [8, 12] }
+    };
+    let moodBus = null;
+    function makeMoodBus() {
+      const ac = audio.ac, bus = ac.createGain(), rev = ac.createConvolver(), wet = ac.createGain(), dry = ac.createGain();
+      const len = ac.sampleRate * 3.5, buf = ac.createBuffer(2, len, ac.sampleRate);   // a soft, long room
+      for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+      rev.buffer = buf; bus.gain.value = MOOD_VOLUME; wet.gain.value = 0.75; dry.gain.value = 0.35;
+      bus.connect(rev); rev.connect(wet); wet.connect(audio.eng.master); bus.connect(dry); dry.connect(audio.eng.master);
+      return bus;
+    }
+    function moodNote(m, t, o, pan) {
+      const ac = audio.ac, f = mtof(m), g = ac.createGain(), lp = ac.createBiquadFilter(), p = ac.createStereoPanner();
+      lp.type = "lowpass"; lp.frequency.value = o.lp; lp.Q.value = 0.3; p.pan.value = pan;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.06);          // a soft start, no click
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dec);
+      [["sine", 1, 1], ["triangle", 2, 0.18], ["sine", 3, 0.06]].forEach(([type, mul, amp]) => {   // a round, bell-ish tone
+        const osc = ac.createOscillator(), a = ac.createGain(); osc.type = type; osc.frequency.value = f * mul; a.gain.value = amp;
+        if (o.wobble) { const w = ac.createOscillator(), wa = ac.createGain(); w.frequency.value = 0.35; wa.gain.value = f * 0.012; w.connect(wa); wa.connect(osc.frequency); w.start(t); w.stop(t + o.dec); }
+        osc.connect(a); a.connect(lp); osc.start(t); osc.stop(t + o.dec + 0.05);
+      });
+      lp.connect(g); g.connect(p); p.connect(moodBus);
+    }
+    function chordNotesNear(reg) {                         // the playing chord's notes, from the register up
+      const c = audio.eng.currentChord(), lo = 52 + reg * 7, out = [];
+      for (let m = lo; m < lo + 24; m++) if (c.pcs.includes(m % 12)) out.push(m);
+      return out;
+    }
+    function activeThemes() {                              // what is open right now
+      if (dreamerK >= 0) return [];
+      if (focusK >= 0) return [themes[focusK].id];
+      if (groupK >= 0) return worldGroups[groupK].ids.map(id => id === null ? "none" : id);
+      return [];
+    }
+    (function moodLoop() {
+      let next = 1500;
+      const list = soundOn && audio ? activeThemes() : [];
+      if (list.length) {
+        if (!moodBus) moodBus = makeMoodBus();
+        const id = list[Math.floor(Math.random() * list.length)], o = MOOD[id] || MOOD.none;
+        const notes = chordNotesNear(o.reg), t = audio.ac.currentTime + 0.05, pan = (Math.random() - 0.5) * 0.8;
+        o.steps.forEach((k, j) => moodNote(notes[Math.min(notes.length - 1, k)], t + j * o.gap, o, pan));
+        next = 1000 * (o.every[0] + Math.random() * (o.every[1] - o.every[0]));
+      }
+      setTimeout(moodLoop, next);
+    })();
+
     // when nobody plays for a few seconds, the sound opens into deep space:
     // a low hum, solar wind, a distant signal, and faraway stars twinkling.
     // Each twinkle comes from a real bright star: you hear it where it sits,
