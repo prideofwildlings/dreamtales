@@ -2236,7 +2236,7 @@
       const paths = Array.from({ length: LEVELS }, () => new Path2D());
       for (let i = 0; i < N; i++) {
         if (inF(i)) continue;          // drawn as sparkles below
-        const a = sa[i] * (0.55 + 0.45 * Math.sin(t * ss[i] + sp[i])) * (anyF() ? (groupK >= 0 ? 0.1 : 0.15) : 1);
+        const a = sa[i] * (0.55 + 0.45 * Math.sin(t * ss[i] + sp[i])) * (anyF() ? (groupK >= 0 || dreamerK >= 0 ? 0.1 : 0.15) : 1);
         const lvl = Math.max(0, Math.min(LEVELS - 1, Math.floor(a * LEVELS)));
         const r = sr[i];
         paths[lvl].rect(sx[i] - r / 2, sy[i] - r / 2, r, r);
@@ -2250,7 +2250,7 @@
       if (anyF()) {
         // TEST: sparkle shapes are slow to build in bulk (13,000 took >1 s a frame),
         // so only the ~150 biggest stars + the hovered one sparkle; the rest are warm dots
-        if (groupK < 0 && sparkFor !== focusK) {
+        if (groupK < 0 && dreamerK < 0 && sparkFor !== focusK) {
           sparkFor = focusK;
           sparkSet = new Set(d3.range(N).filter(i => st[i] === focusK).sort((a, b) => sr[b] - sr[a]).slice(0, 150));
         }
@@ -2260,7 +2260,7 @@
           if (i === hovered || sparkSet.has(i)) sparkle(sp2, sx[i], sy[i], k);
           else dots.rect(sx[i] - k * 0.3, sy[i] - k * 0.3, k * 0.6, k * 0.6);
         };
-        if (groupK >= 0) for (const i of groupList) one(i);
+        if (groupK >= 0 || dreamerK >= 0) for (const i of groupList) one(i);   // a world, or one dreamer's stars
         else for (let i = 0; i < N; i++) if (st[i] === focusK) one(i);
         ctx.fillStyle = "#fff3c4"; ctx.fill(dots); ctx.fill(sp2);
       }
@@ -2936,6 +2936,7 @@
       skyPick = true; dreamerK = k; dreamerTheme = null; rebuildSky();
       groupCur = -1; cardToken++; showCard();
       svg.classed("grouped", true);                        // the same dimming as a world
+      veil.interrupt().transition().duration(600).attr("opacity", 0.3);
       viewNow = null; zoomTo(fullView);
       toggleRail(true); markRail(true);
     }
@@ -2945,6 +2946,7 @@
     function closeDreamer() {
       if (dreamerK < 0) return;
       dreamerTheme = null; svg.classed("grouped", false);
+      veil.interrupt().transition().duration(600).attr("opacity", 0);
       if (skyPick) closeSky(); else { dreamerK = -1; rebuildWorld(); }
       markRail(true);
     }
