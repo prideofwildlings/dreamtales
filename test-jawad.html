@@ -411,10 +411,14 @@
     body.full #worlds { bottom: 2.4vh !important; }
     body.full.grouped #worlds { bottom: 2.4vh !important; }
     body.full #aboutBtn { right: auto !important; top: auto !important; position: relative !important; }
-    /* the search bar: smaller, floating in the middle of the sky (centered both ways) until a world or dream is open */
-    #dreambar { left: 50% !important; top: 50% !important; bottom: auto !important; transform: translate(-50%, -50%) !important;
+    /* the search bar: back at the bottom, centered and small; only outside fullscreen */
+    #dreambar { left: 50% !important; top: auto !important; bottom: 3% !important; transform: translateX(-50%) !important;
                 width: min(400px, 52%) !important; }
-    body.full #dreambar { width: min(400px, 40%) !important; }
+    body.full #dreambar { display: none !important; }
+    /* fullscreen dock: one line, no About (that lives on the page, outside fullscreen) */
+    body.full #aboutBtn, body.full #about { display: none !important; }
+    body.full #cats { flex-wrap: nowrap !important; }
+    body.full #cats button, body.full #dreamersBtn { white-space: nowrap; }
     #dreamForm { padding: 3px 4px 3px 14px !important; }
     #dreamForm label, #dreamInput { font-size: 14px !important; }
     #dreamForm button { font-size: 12.5px !important; padding: 5px 12px !important; }
