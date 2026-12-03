@@ -728,6 +728,7 @@
       // THE ROCKET
       let nose = null;                                       // where the tip of the rocket is
       if (t >= launchAt) {
+        if (!window.dtRocketLit) { window.dtRocketLit = true; dispatchEvent(new Event("dt-rocket")); }   // for the intro sound
         flyerImg.attr("href", "rocket.png");                 // engine on
         const L = Math.min(pathLen, flown(t - launchAt));
         const pt = flightPath.node().getPointAtLength(L);
@@ -746,7 +747,7 @@
         // the moment the tip of the rocket reaches the middle of a letter, it bursts away,
         // each one in its own direction (up or down, a little forward), off the edge of the page
         if (d.hit === null && nose && nose[0] >= d.rowX) {
-          d.hit = t;
+          d.hit = t; dispatchEvent(new CustomEvent("dt-letter", { detail: i }));   // for the intro sound
           const up = (i % 2 === 0) !== (Math.random() < 0.25);              // mostly alternating up / down
           const a = (up ? -1 : 1) * (35 + Math.random() * 60) * Math.PI / 180;   // angle from straight ahead
           d.vx = Math.cos(a); d.vy = Math.sin(a);
@@ -4230,6 +4231,58 @@
         document.addEventListener("click", e => { if (B.classList.contains("awaiting")) { e.stopPropagation(); e.preventDefault(); enter(); } }, true);
         document.addEventListener("keydown", e => { if (B.classList.contains("awaiting") && (e.key === "Enter" || e.key === " ")) enter(); });
       }
+    })();
+  </script>
+  <script>
+    // ---- THE INTRO SOUND (a little like Pixar's lamp: every move of the title has its own sound) ----
+    // The rocket lights with a soft rising whoosh; each letter it bursts plays one bright note, climbing up a
+    // D-major pentatonic (so it sits in the ambient's key); when the controls arrive, a warm chord blooms.
+    // Browsers only allow sound after a click or key press, so it plays when the page was opened by a click
+    // that allows it, or from the first click / key you press (whatever part of the intro is still to come).
+    (function () {
+      if (window.DT_INTRO === "none") return;
+      let ac = null;
+      try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+      const out = ac.createGain(); out.gain.value = 0.55;
+      const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination);
+      const rev = ac.createConvolver(), wet = ac.createGain(); wet.gain.value = 0.5;
+      { const len = ac.sampleRate * 3, b = ac.createBuffer(2, len, ac.sampleRate);
+        for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4); }
+        rev.buffer = b; }
+      rev.connect(wet); wet.connect(out);
+      const unlock = () => { if (ac.state !== "running") ac.resume(); };
+      ["click", "keydown", "touchstart", "pointerdown"].forEach(ev => addEventListener(ev, unlock, { capture: true }));
+      const live = () => ac.state === "running" && !(typeof soundOn !== "undefined" && soundOn === false && window.dtIntroMuted);
+      const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+      function bell(m, t, vol, dur, pan) {                // a bright, round, music-box note
+        const g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = pan || 0;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        [[1, 1], [2.01, 0.35], [3, 0.12], [4.2, 0.05]].forEach(([r, a]) => {
+          const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = mtof(m) * r; og.gain.value = a;
+          o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05);
+        });
+        g.connect(p); p.connect(out); p.connect(rev);
+      }
+      function whoosh(t) {                               // the rocket lighting up: noise swept up through a filter
+        const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 2.4, ac.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        n.buffer = b;
+        const f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.4;
+        f.frequency.setValueAtTime(180, t); f.frequency.exponentialRampToValueAtTime(2600, t + 2.2);
+        const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+        n.connect(f); f.connect(g); g.connect(out); g.connect(rev); n.start(t); n.stop(t + 2.4);
+        const o = ac.createOscillator(), og = ac.createGain(); o.type = "sine";   // a low hum underneath
+        o.frequency.setValueAtTime(55, t); o.frequency.exponentialRampToValueAtTime(110, t + 2);
+        og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(0.12, t + 0.4); og.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+        o.connect(og); og.connect(out); o.start(t); o.stop(t + 2.3);
+      }
+      const PENTA = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95];   // D-major pentatonic, climbing (one per letter)
+      function bloom(t) {                                // the warm chord when the controls arrive (Dmaj9)
+        [50, 57, 62, 66, 69, 76].forEach((m, k) => bell(m, t + k * 0.06, 0.07 - k * 0.006, 4.5, (k - 2.5) * 0.2));
+      }
+      addEventListener("dt-rocket", () => { if (live()) whoosh(ac.currentTime + 0.02); });
+      addEventListener("dt-letter", e => { if (live()) bell(PENTA[e.detail % PENTA.length], ac.currentTime + 0.01, 0.16, 2.2, (e.detail - 4.5) * 0.15); });
+      addEventListener("dt-intro-done", () => { if (live()) bloom(ac.currentTime + 0.05); });
     })();
   </script>
 </body>
