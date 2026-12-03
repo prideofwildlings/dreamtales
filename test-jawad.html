@@ -464,6 +464,18 @@
     body.full #cats #dreamersBtn { border-left: 0 !important; border-radius: 999px !important; padding-left: 13px !important; }
     #contactBtn, #aboutBtn { top: 3px !important; font: 10.5px "Courier New", monospace !important; letter-spacing: .16em; text-transform: uppercase; }
     #aboutBtn { right: 62px !important; } #contactBtn { right: 136px !important; }
+    /* THE START SCREEN (A): one small glass button over a quiet collage; one click and the intro plays with sound */
+    #gate { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 12; cursor: pointer;
+            font: 15px Georgia, serif; letter-spacing: .12em; color: #fff; padding: 10px 26px; border-radius: 999px;
+            background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.45);
+            -webkit-backdrop-filter: blur(6px) saturate(170%); backdrop-filter: blur(6px) saturate(170%);
+            box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.5), 0 8px 24px rgba(0,0,0,.3); text-shadow: 0 1px 6px rgba(0,0,0,.5);
+            animation: gatePulse 2.6s ease-in-out infinite; transition: opacity .5s, transform .5s; }
+    @keyframes gatePulse { 50% { box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.5), 0 0 26px 4px rgba(255,236,190,.45); } }
+    #gate:hover { transform: translate(-50%, -50%) scale(1.06); }
+    body.gated #gate { display: block; }
+    body.gated #map, body.gated #starsky { filter: brightness(.55) saturate(.8); transition: filter .9s; }
+    #map, #starsky { transition: filter .9s; }
     /* ABOUT: the same floating glass, on the right */
     #aboutBtn { position: absolute; right: 148px; top: -1px; border: 0; background: none; cursor: pointer; padding: 0;
                 font: 13px Georgia, serif; color: #b0aaa0; transition: color .2s; }
@@ -528,6 +540,7 @@
       let seen = false; try { seen = sessionStorage.getItem("dt-intro-seen") === "1"; } catch (e) {}
       const mode = q === "a" || q === "b" ? q : (seen ? "none" : "a");
       window.DT_INTRO = mode;
+      window.DT_GATE = mode === "a";                      // A: a tiny start screen first, so the intro can play with sound
       if (mode !== "none") document.body.classList.add("intro", "hide-bar", "hide-worlds", "hide-sound");
       try { sessionStorage.setItem("dt-intro-seen", "1"); } catch (e) {}
     })();
@@ -536,6 +549,7 @@
   <div id="slot"><div id="stage">
     <canvas id="starsky"></canvas>
     <div id="enter">click anywhere to enter the sky</div>
+    <button type="button" id="gate">&#9654;&ensp;enter</button>
     <div id="hint"><b>&larr;</b><b>&rarr;</b> next dream &nbsp;·&nbsp; <b>Esc</b> back &nbsp;·&nbsp; “dreams by …” shows all their stars</div>
     <div id="contact"><div class="rhead"><span>Contact</span><button type="button" id="contactClose" aria-label="Close">&times;</button></div>
       <p><span class="nm">Jawad Alsalem</span><a href="mailto:jma2299@columbia.edu">jma2299@columbia.edu</a></p>
@@ -717,12 +731,15 @@
 
     // the letters wiggle in stop motion (8 times a second), even though the rocket moves smoothly
     let wiggleTick = -1;
-    const titleStart = performance.now();
+    let titleStart = performance.now();
     // B (title screen): the letters wiggle until you click; your click launches the rocket
     let launchAt = window.DT_INTRO === "b" ? Infinity : WIGGLE_FOR;
     window.dtLaunch = () => { if (launchAt === Infinity) launchAt = (performance.now() - titleStart) / 1000; };
     let introDone = false;
+    if (window.DT_GATE) titleLayer.style("display", "none");      // the title waits behind the start screen
+    window.dtStartIntro = () => { titleStart = performance.now(); titleLayer.style("display", null); window.DT_GATE = false; };
     function titleFrame(now) {
+      if (window.DT_GATE) { requestAnimationFrame(titleFrame); return; }
       const t = (now - titleStart) / 1000;
 
       // THE ROCKET
@@ -4223,7 +4240,19 @@
         setTimeout(() => { B.classList.remove("hide-sound", "intro"); chime(2); }, 1250);
       }
       addEventListener("dt-intro-done", arrive, { once: true });
-      setTimeout(arrive, 15000);                           // safety: never leave the page without its controls
+      if (mode === "a") {                                  // the start screen: one click, then the show (with sound)
+        B.classList.add("gated");
+        const go = e => {
+          if (!B.classList.contains("gated")) return;
+          if (e) { e.stopPropagation(); e.preventDefault(); }
+          B.classList.remove("gated");
+          if (window.dtIntroAudio) window.dtIntroAudio();  // wake the sound inside this click (browsers allow it here)
+          if (window.dtStartIntro) window.dtStartIntro();
+          setTimeout(arrive, 15000);                       // safety: never leave the page without its controls
+        };
+        document.addEventListener("click", go, true);
+        document.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") go(e); });
+      } else setTimeout(arrive, 15000);
       if (mode === "b") {
         const enter = () => {
           if (!B.classList.contains("awaiting")) return;
@@ -4255,6 +4284,7 @@
         rev.buffer = b; }
       rev.connect(wet); wet.connect(out);
       const unlock = () => { if (ac.state !== "running") ac.resume(); };
+      window.dtIntroAudio = unlock;
       ["click", "keydown", "touchstart", "pointerdown"].forEach(ev => addEventListener(ev, unlock, { capture: true }));
       const live = () => ac.state === "running" && !(typeof soundOn !== "undefined" && soundOn === false && window.dtIntroMuted);
       const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
