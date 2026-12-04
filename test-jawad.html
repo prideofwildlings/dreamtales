@@ -4391,9 +4391,18 @@
       function arrival(t) { if (eng) eng.star("love", 1, t, 0, "bloom"); bloomDm9(t + 0.1); }
       addEventListener("dt-rocket", () => { if (live()) rocket(ac.currentTime + 0.02); });
       addEventListener("dt-letter", e => { if (live()) letter(e.detail, ac.currentTime + 0.01); });
+      // the browser kept the intro silent (no click yet)? then the first click plays the arrival as a welcome
+      let missed = false, welcomed = false;
+      const welcome = () => {
+        if (!missed || welcomed) return; welcomed = true;
+        ac.resume().then(() => { out.gain.cancelScheduledValues(ac.currentTime); out.gain.value = 0.55; arrival(ac.currentTime + 0.08);
+          setTimeout(() => out.gain.setTargetAtTime(0, ac.currentTime, 1.5), 7000); });
+      };
+      ["click", "keydown", "touchstart"].forEach(ev => addEventListener(ev, welcome, { capture: true }));
       addEventListener("dt-intro-done", () => {
+        if (!live()) missed = true;
         if (live()) arrival(ac.currentTime + 0.05);
-        setTimeout(() => { out.gain.setTargetAtTime(0, ac.currentTime, 1.5); setTimeout(() => ac.close(), 6000); }, 6000);   // then it steps aside
+        if (!missed) setTimeout(() => { out.gain.setTargetAtTime(0, ac.currentTime, 1.5); setTimeout(() => ac.close(), 6000); }, 6000);   // then it steps aside
       });
     })();
   </script>
